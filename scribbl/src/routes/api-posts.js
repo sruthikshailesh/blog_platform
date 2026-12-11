@@ -134,6 +134,18 @@ router.post('/:id/cover', requireAuthApi, upload.single('cover'), (req, res) => 
   }
 });
 
+/** A photo for the scrapbook page. Returns its path; the page layout saves it. */
+router.post('/:id/images', requireAuthApi, upload.single('image'), (req, res) => {
+  const owned = ownedPost(req, res);
+  if (!owned) return undefined;
+  try {
+    return res.status(201).json({ path: saveImage(req.file && req.file.buffer) });
+  } catch (error) {
+    if (error instanceof UploadError) return apiError(res, 400, error.code, error.message, { image: error.message });
+    return apiError(res, 500, 'SERVER_ERROR', 'Could not save that image.');
+  }
+});
+
 /* ---- comments ---------------------------------------------------- */
 
 router.get('/:id/comments', (req, res) => {

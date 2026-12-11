@@ -1,0 +1,16 @@
+<%# The scrapbook page: title, text and a layer of freely placed pieces. %>
+<div class="scrap-page paper-<%= post.paper || 'lined' %>" style="--page-h:<%= pageHeight(post.collage) %>cqw">
+  <div class="scrap-text">
+    <header class="scrap-head">
+      <p class="scrap-eyebrow"><%= post.category %></p>
+      <h1><%= post.title %></h1>
+      <% if (post.dek) { %><p class="scrap-dek"><%= post.dek %></p><% } %>
+    </header>
+    <div class="prose scrap-prose"><%- html %></div>
+  </div>
+  <div class="collage-layer">
+    <% sortedItems(post.collage).forEach(function (item) { %>
+      <%- include('collage-item', { item: item }) %>
+    <% }); %>
+  </div>
+</div>

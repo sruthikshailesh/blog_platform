@@ -9,7 +9,13 @@
   var app = window.scribbl;
   var dataNode = document.getElementById('editorData');
   var data = dataNode ? JSON.parse(dataNode.textContent) : {};
-  var state = { id: data.id || null, slug: data.slug || null, status: data.status || 'draft' };
+  var state = {
+    id: data.id || null, slug: data.slug || null, status: data.status || 'draft',
+    layout: data.layout === 'scrapbook' ? 'scrapbook' : 'plain',
+    paper: data.paper || 'lined',
+    collage: Array.isArray(data.collage) ? data.collage : [],
+  };
+  var studio = window.scribblStudio;
 
   var form = document.getElementById('editorForm');
   if (!form) return;
@@ -51,6 +57,9 @@
       dek: dek.value,
       category: category.value,
       body_md: body.value,
+      layout: state.layout,
+      paper: state.paper,
+      collage: state.collage,
     };
   }
 
@@ -108,7 +117,7 @@
       schedulePreview();
     });
   });
-  category.addEventListener('change', scheduleSave);
+  category.addEventListener('change', function () { scheduleSave(); renderHeader(); });
 
   /* ---- live preview -------------------------------------------- */
   var previewTimer = null;
@@ -117,14 +126,101 @@
     previewTimer = setTimeout(renderPreview, 350);
   }
 
+  var scrapProse = document.getElementById('scrapProse');
+
+  function renderHeader() {
+    document.getElementById('scrapTitle').textContent = title.value.trim() || 'A title, when you have one';
+    document.getElementById('scrapDek').textContent = dek.value.trim();
+    document.getElementById('scrapCategory').textContent = category.value;
+  }
+
   function renderPreview() {
+    renderHeader();
     if (!body.value.trim()) {
-      previewBody.innerHTML = '<p class="empty-preview">Your note will appear here as you write.</p>';
+      var empty = '<p class="empty-preview">Your note will appear here as you write.</p>';
+      previewBody.innerHTML = empty;
+      scrapProse.innerHTML = empty;
       return;
     }
     app.api('/api/posts/preview', { method: 'POST', body: { body_md: body.value } })
-      .then(function (result) { previewBody.innerHTML = result.html; })
+      .then(function (result) {
+        previewBody.innerHTML = result.html;
+        scrapProse.innerHTML = result.html;
+        app.alignRules();
+      })
       .catch(function () { /* keep the last good preview */ });
+  }
+
+  /* ---- page style: plain or scrapbook ---------------------------- */
+  var studioNode = document.getElementById('studio');
+  var scrapPage = document.getElementById('scrapPage');
+  var paperSelect = document.getElementById('paper');
+  var expandBtn = document.getElementById('expandStudio');
+
+  function setLayout(layout, fromUser) {
+    state.layout = layout;
+    split.dataset.layout = layout;
+    studioNode.hidden = layout !== 'scrapbook';
+    previewBody.hidden = layout === 'scrapbook';
+    if (layout === 'scrapbook' && fromUser && studio && studio.count() === 0) studio.starter();
+    if (layout !== 'scrapbook') setExpanded(false);
+    renderPreview();
+  }
+
+  function setExpanded(on) {
+    split.classList.toggle('arranging', on);
+    expandBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    expandBtn.textContent = on ? 'Back to writing' : 'Expand';
+  }
+
+  document.querySelectorAll('input[name="layout"]').forEach(function (radio) {
+    radio.addEventListener('change', function () {
+      if (radio.checked) { setLayout(radio.value, true); scheduleSave(); }
+    });
+  });
+
+  paperSelect.addEventListener('change', function () {
+    state.paper = paperSelect.value;
+    scrapPage.className = scrapPage.className.replace(/\bpaper-\w+/, 'paper-' + state.paper);
+    app.alignRules();
+    scheduleSave();
+  });
+
+  expandBtn.addEventListener('click', function () {
+    setExpanded(!split.classList.contains('arranging'));
+    studioNode.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  document.getElementById('clearStudio').addEventListener('click', function () {
+    if (!studio || !studio.count()) return;
+    if (window.confirm('Take every piece off this page? Your words stay.')) studio.clear();
+  });
+
+  if (studio) {
+    studio.init({
+      page: scrapPage,
+      layer: document.getElementById('collageLayer'),
+      inspector: document.getElementById('inspector'),
+      items: state.collage,
+      onChange: function (items) { state.collage = items; scheduleSave(); },
+      upload: function (blob) {
+        setState('Adding photo…');
+        return ensureDraft().then(function (id) {
+          var formData = new FormData();
+          formData.append('image', blob, 'photo.jpg');
+          return app.api('/api/posts/' + id + '/images', { method: 'POST', body: formData });
+        }).then(function (result) { setState('Photo added'); return result.path; });
+      },
+    });
+
+    var photoInput = document.getElementById('photoInput');
+    document.getElementById('addPhoto').addEventListener('click', function () { photoInput.click(); });
+    photoInput.addEventListener('change', function () {
+      studio.addPhotos(photoInput.files).then(function () { photoInput.value = ''; });
+    });
+    document.querySelectorAll('[data-add]').forEach(function (button) {
+      button.addEventListener('click', function () { studio.add(button.dataset.add); });
+    });
   }
 
   /* ---- toolbar ------------------------------------------------- */
@@ -278,6 +374,6 @@
 
   /* ---- start --------------------------------------------------- */
   updateCounts();
-  if (body.value.trim()) renderPreview();
+  setLayout(state.layout, false);
   if (!state.id) setState('New note');
 })();

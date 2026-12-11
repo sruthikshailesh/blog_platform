@@ -37,6 +37,19 @@
 
           <span class="quiet" aria-hidden="true">·</span>
 
+          <div class="layout-pick" role="radiogroup" aria-label="Page style">
+            <label class="layout-opt">
+              <input type="radio" name="layout" value="plain" <%= !post || post.layout !== 'scrapbook' ? 'checked' : '' %>>
+              <span><i class="lo-icon lo-plain" aria-hidden="true"></i>Plain page</span>
+            </label>
+            <label class="layout-opt">
+              <input type="radio" name="layout" value="scrapbook" <%= post && post.layout === 'scrapbook' ? 'checked' : '' %>>
+              <span><i class="lo-icon lo-scrap" aria-hidden="true"></i>Scrapbook</span>
+            </label>
+          </div>
+
+          <span class="quiet" aria-hidden="true">·</span>
+
           <div class="cover-row">
             <label class="file-input" for="cover">Cover image (JPG, PNG or WebP, 2MB)</label>
             <input class="file-input" id="cover" name="cover" type="file" accept="image/jpeg,image/png,image/webp">
@@ -64,8 +77,64 @@
           <textarea id="body" name="body" spellcheck="true"
                     placeholder="Write without pressure. Markdown works here: **bold**, *italic*, # heading, > quote, [link](https://example.com)."><%= post ? post.body_md : '' %></textarea>
         </div>
-        <div class="editor-pane preview-pane" id="previewPane" aria-live="polite">
-          <div class="prose" id="previewBody"></div>
+        <div class="editor-pane preview-pane" id="previewPane">
+          <div class="prose" id="previewBody" aria-live="polite"></div>
+
+          <section class="studio" id="studio" aria-label="Scrapbook page" hidden>
+            <div class="studio-bar">
+              <div class="studio-add" role="group" aria-label="Add to the page">
+                <button type="button" class="add-btn add-photo" id="addPhoto"><span aria-hidden="true">✦</span> Photo</button>
+                <button type="button" class="add-btn" data-add="note">Note</button>
+                <button type="button" class="add-btn" data-add="label">Cut-out</button>
+                <button type="button" class="add-btn" data-add="tape">Tape</button>
+                <button type="button" class="add-btn" data-add="pin">Pin</button>
+                <button type="button" class="add-btn" data-add="sticker">Sticker</button>
+              </div>
+              <div class="studio-tools">
+                <label class="visually-hidden" for="paper">Paper</label>
+                <select id="paper" name="paper">
+                  <% [['lined','Lined'],['grid','Grid'],['dots','Dotted'],['kraft','Kraft'],['blank','Blank']].forEach(function (p) { %>
+                    <option value="<%= p[0] %>" <%= post && post.paper === p[0] ? 'selected' : '' %>><%= p[1] %> paper</option>
+                  <% }); %>
+                </select>
+                <button type="button" class="add-btn ghost" id="expandStudio" aria-pressed="false">Expand</button>
+                <button type="button" class="add-btn ghost" id="clearStudio">Clear</button>
+              </div>
+            </div>
+
+            <div class="inspector" id="inspector" hidden>
+              <span class="insp-kind" data-kind-label>piece</span>
+              <div class="insp-row" data-row="text">
+                <label class="visually-hidden" for="pieceText">Words</label>
+                <input id="pieceText" type="text" data-field="text" maxlength="80">
+              </div>
+              <div class="insp-row insp-styles" data-row="styles"></div>
+              <label class="insp-range">Size <input type="range" min="3" max="80" step="0.5" data-field="w"></label>
+              <label class="insp-range">Turn <input type="range" min="-60" max="60" step="1" data-field="r"></label>
+              <div class="insp-row insp-acts">
+                <button type="button" data-act="front" title="Bring to front">Front</button>
+                <button type="button" data-act="back" title="Send to back">Back</button>
+                <button type="button" data-act="copy" title="Duplicate">Copy</button>
+                <button type="button" data-act="delete" class="danger" title="Remove">Remove</button>
+              </div>
+            </div>
+
+            <div class="studio-wrap">
+              <div class="scrap-page is-editing paper-<%= post && post.paper ? post.paper : 'lined' %>" id="scrapPage">
+                <div class="scrap-text">
+                  <header class="scrap-head">
+                    <p class="scrap-eyebrow" id="scrapCategory"></p>
+                    <h1 id="scrapTitle"></h1>
+                    <p class="scrap-dek" id="scrapDek"></p>
+                  </header>
+                  <div class="prose scrap-prose" id="scrapProse"></div>
+                </div>
+                <div class="collage-layer" id="collageLayer"></div>
+              </div>
+            </div>
+            <p class="studio-hint">Drag pieces anywhere, or drop photos onto the page. Pull the corner to resize and the dot to turn. Arrow keys nudge, Delete removes.</p>
+            <input type="file" id="photoInput" accept="image/jpeg,image/png,image/webp" multiple hidden>
+          </section>
         </div>
       </div>
 
@@ -91,6 +160,9 @@
 </div>
 
 <script type="application/json" id="editorData"><%- JSON.stringify({
+  layout: post && post.layout === 'scrapbook' ? 'scrapbook' : 'plain',
+  paper: post && post.paper ? post.paper : 'lined',
+  collage: post ? post.collage : [],
   id: post ? post.id : null,
   slug: post ? post.slug : null,
   status: post ? post.status : 'draft',
@@ -100,6 +172,7 @@
   body: post ? post.body_md : '',
   words: post ? wordCount : 0,
   minutes: post ? readingTime : 1
-}) %></script>
+}).replace(/</g, '\\u003c') %></script>
+<script src="/assets/scrapbook.js" defer></script>
 <script src="/assets/editor.js" defer></script>
 <%- include('partials/app-foot') %>

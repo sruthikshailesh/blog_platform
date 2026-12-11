@@ -30,6 +30,10 @@ function notFoundApi(req, res) {
 }
 
 function errorHandler(err, req, res, next) { // eslint-disable-line no-unused-vars
+  // multer rejects big files before the route runs.
+  if (err && err.code === 'LIMIT_FILE_SIZE') {
+    return apiError(res, 400, 'BAD_UPLOAD', 'The image must be 2MB or smaller.');
+  }
   const status = err.status && err.status >= 400 && err.status < 600 ? err.status : 500;
   if (status >= 500) console.error('[error]', err);
 

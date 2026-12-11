@@ -137,5 +137,28 @@
     box.hidden = false;
   }
 
-  window.scribbl = { api: api, toast: toast, clearErrors: clearErrors, showErrors: showErrors, showOk: showOk, csrf: csrf };
+  /**
+   * Lined scrapbook paper: shift the rules so the text sits on them,
+   * wherever the text starts (titles can wrap to any height).
+   */
+  function alignRules() {
+    document.querySelectorAll('.scrap-page.paper-lined').forEach(function (page) {
+      var prose = page.querySelector('.scrap-prose');
+      if (!prose) return;
+      var rule = parseFloat(getComputedStyle(prose).lineHeight) || 0;
+      if (!rule) return;
+      var top = prose.getBoundingClientRect().top - page.getBoundingClientRect().top;
+      var offset = ((top - rule * 0.22) % rule + rule) % rule;
+      page.style.setProperty('--rule-y', offset.toFixed(2) + 'px');
+    });
+  }
+  var alignTimer;
+  window.addEventListener('resize', function () {
+    clearTimeout(alignTimer);
+    alignTimer = setTimeout(alignRules, 80);
+  });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(alignRules);
+  alignRules();
+
+  window.scribbl = { api: api, toast: toast, clearErrors: clearErrors, showErrors: showErrors, showOk: showOk, csrf: csrf, alignRules: alignRules };
 })();

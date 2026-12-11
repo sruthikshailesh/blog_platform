@@ -45,81 +45,106 @@ p { margin: 0; }
 }
 
 /* ============================================================
-   LOADER: "scribbl" is written, then the paper lifts or crushes
+   LOADER: "scribbl" is written stroke by stroke with a pencil,
+   then the sheet is either crumpled and tossed, or lifted over
+   the top of the pad to reveal the next page (the site).
+   Motion is driven by landing.js (Web Animations API).
    ============================================================ */
 .loader {
   position: fixed; inset: 0; z-index: 100;
-  background: #EFE4D6;
+  background:
+    radial-gradient(120% 90% at 50% 40%, #F3EADF 0%, #E9DCCB 70%, #E2D3C0 100%);
   display: grid; place-items: center;
+  perspective: 1800px;
 }
-.loader.lift, .loader.crush { pointer-events: none; }
-.loader.lift { animation: bgOut 0.5s ease 0.5s forwards; }
-.loader.crush { animation: bgOut 0.45s ease 0.55s forwards; }
+.loader.done { pointer-events: none; }
 
-.loader-inner { display: grid; justify-items: center; gap: 22px; }
-.paper {
+.loader-inner { display: grid; justify-items: center; gap: 26px; }
+.pad {
   position: relative;
-  width: min(720px, 88vw); height: min(420px, 58vh);
+  width: min(720px, 88vw); aspect-ratio: 720 / 430;
+  max-height: 60vh;
+  transform-style: preserve-3d;
+  animation: padIn 0.7s var(--ease) both;
+}
+.sheet-under {
+  position: absolute; inset: 0; border-radius: 6px;
   background-color: var(--paper);
-  background-image: repeating-linear-gradient(to bottom, transparent 0 47px, #EADBCB 47px 48px);
-  border-radius: 6px;
-  box-shadow: 0 30px 60px -20px rgba(59, 48, 41, 0.35), 0 4px 10px rgba(59, 48, 41, 0.08);
-  display: grid; place-items: center;
-  animation: paperIn 0.6s var(--ease) both;
-  transform-origin: 50% 100%;
+  background-image: repeating-linear-gradient(to bottom, transparent 0 calc(11.1% - 1px), #EADBCB calc(11.1% - 1px) 11.1%);
+  box-shadow: 0 1px 0 rgba(59, 48, 41, 0.06);
 }
-.loader.lift .paper { animation: lift 1s var(--ease) forwards; }
-.loader.crush .paper { animation: crush 0.8s cubic-bezier(0.5, 0, 0.8, 0.4) forwards; }
+.sheet-under.u2 { transform: translate(6px, 9px) rotate(1.2deg); background-color: #F6EFE4; box-shadow: 0 30px 50px -24px rgba(59, 48, 41, 0.35); }
+.sheet-under.u1 { transform: translate(2px, 4px) rotate(0.4deg); }
 
-.scribbl-track {
-  position: relative; display: inline-block;
-  font-family: var(--hand); font-weight: 700;
-  font-size: clamp(64px, 13vw, 132px);
-  line-height: 1.1; color: var(--ink);
+.toss {
+  position: absolute; inset: 0;
+  filter: drop-shadow(0 18px 22px rgba(59, 48, 41, 0.2));
 }
-.scribbl-word {
-  display: inline-block;
-  clip-path: inset(-30% 100% -30% -5%);
-  animation: wipe 2s linear 0.5s forwards;
+.paper {
+  position: absolute; inset: 0;
+  transform-origin: 50% 0%;
+  transform-style: preserve-3d;
+  border-radius: 6px;
 }
+.paper-face, .paper-back {
+  position: absolute; inset: 0; border-radius: inherit;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+}
+.paper-face {
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(to right, transparent 0 11%, rgba(214, 120, 110, 0.55) 11% calc(11% + 1.5px), transparent calc(11% + 1.5px)),
+    repeating-linear-gradient(to bottom, transparent 0 calc(11.1% - 1px), #EADBCB calc(11.1% - 1px) 11.1%);
+  display: grid; place-items: center;
+  overflow: hidden;
+}
+.paper-holes {
+  position: absolute; left: 4.2%; top: 0; bottom: 0; width: 14px;
+  background: radial-gradient(circle at 7px 7px, #E4D6C4 0 6px, transparent 6.5px) 0 50% / 14px 33% repeat-y;
+  opacity: 0.9;
+}
+.paper-back {
+  transform: rotateX(180deg);
+  background: linear-gradient(180deg, #F1E7DA, #E8DBC9);
+  background-image:
+    repeating-linear-gradient(to bottom, transparent 0 calc(11.1% - 1px), rgba(176, 118, 86, 0.12) calc(11.1% - 1px) 11.1%),
+    linear-gradient(180deg, #F1E7DA, #E5D6C2);
+}
+.scribbl-svg { width: 82%; height: auto; overflow: visible; }
+.scribbl-svg .ink {
+  fill: none; stroke: #2F2620; stroke-width: 9.5;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.scribbl-svg .ink.dot { stroke-width: 12; }
+.scribbl-svg .swoosh { stroke: var(--clay); stroke-width: 6; opacity: 0.9; }
+/* Before JS starts, strokes stay hidden; JS sets the dash values. */
+.loader:not(.writing):not(.written) .scribbl-svg .ink { opacity: 0; }
+
+.creases, .curl-shade {
+  position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  opacity: 0; backface-visibility: hidden;
+}
+.creases { mix-blend-mode: multiply; }
+.curl-shade {
+  background: linear-gradient(to top, rgba(59, 48, 41, 0.28), rgba(59, 48, 41, 0) 55%);
+}
+
 .pen {
-  position: absolute; top: -8%; left: 0;
-  width: 6px; height: 116%;
-  background: linear-gradient(var(--clay), var(--clay-d));
-  border-radius: 3px;
-  transform: rotate(-14deg);
-  box-shadow: 0 2px 6px rgba(154, 97, 72, 0.35);
-  animation: penMove 2s linear 0.5s forwards;
-  pointer-events: none;
+  position: absolute; left: 0; top: 0;
+  width: 30px; height: 150px;
+  transform-origin: 50% 100%;
+  pointer-events: none; opacity: 0;
+  filter: drop-shadow(-10px 14px 8px rgba(59, 48, 41, 0.22));
+  will-change: transform;
 }
-.pen::after {
-  content: ""; position: absolute; left: 0; bottom: -10px;
-  width: 0; height: 0;
-  border-left: 3px solid transparent; border-right: 3px solid transparent;
-  border-top: 10px solid var(--clay-d);
-}
-.loader-meta { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+
+.loader-meta { display: flex; flex-direction: column; align-items: center; gap: 10px; transition: opacity 0.3s; }
+.loader.done .loader-meta { opacity: 0; }
 .loader-label { font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
 .loader-bar { width: 220px; height: 3px; background: var(--clay-l); border-radius: 3px; overflow: hidden; }
 .loader-bar i { display: block; height: 100%; width: 0; background: var(--clay); }
 
-@keyframes paperIn { from { opacity: 0; transform: translateY(16px) rotate(-1deg); } to { opacity: 1; transform: none; } }
-@keyframes wipe { to { clip-path: inset(-30% -10% -30% -5%); } }
-@keyframes penMove {
-  0% { left: 0; opacity: 1; }
-  94% { left: 100%; opacity: 1; }
-  100% { left: 100%; opacity: 0; }
-}
-@keyframes lift {
-  0% { transform: none; opacity: 1; }
-  100% { transform: translateY(-120vh) rotate(-9deg) scale(0.96); opacity: 0; }
-}
-@keyframes crush {
-  0% { transform: none; border-radius: 6px; }
-  45% { transform: scale(0.72) rotate(5deg); border-radius: 30%; }
-  100% { transform: scale(0.04) rotate(25deg) translateY(45vh); opacity: 0; border-radius: 50%; }
-}
-@keyframes bgOut { to { opacity: 0; visibility: hidden; } }
+@keyframes padIn { from { opacity: 0; transform: translateY(18px) rotate(-1.5deg); } to { opacity: 1; transform: none; } }
 
 /* ============================================================
    NAV: sticky, translucent, tightens on scroll
@@ -512,7 +537,6 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 40px; margin-top: 96
   .loader { display: none !important; }
   .reveal { opacity: 1; transform: none; }
   .rule { transform: none; }
-  .scribbl-word { clip-path: none; }
   .pen { display: none; }
   .chip, .pen-mark { opacity: 1; }
 }

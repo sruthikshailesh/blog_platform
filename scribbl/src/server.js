@@ -1,6 +1,7 @@
 /**
  * src/server.js
- * Starts the app on 127.0.0.1:3000 (PORT changes the port).
+ * Starts the app on 127.0.0.1:3000. HOST and PORT change that
+ * (hosts like Railway need HOST=0.0.0.0).
  */
 const fs = require('fs');
 const config = require('./config');
@@ -10,8 +11,8 @@ fs.mkdirSync(config.uploadsDir, { recursive: true });
 
 const app = createApp();
 
-const server = app.listen(config.port, '127.0.0.1', () => {
-  console.log(`scribbl running at http://127.0.0.1:${config.port}`);
+const server = app.listen(config.port, config.host, () => {
+  console.log(`scribbl running at http://${config.host}:${config.port}`);
 });
 
 function shutdown() {

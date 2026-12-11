@@ -17,10 +17,11 @@ const requestedPort = Number(process.env.PORT);
 
 module.exports = {
   isProduction,
+  host: process.env.HOST || '127.0.0.1',
   port: Number.isInteger(requestedPort) && requestedPort > 0 ? requestedPort : 3000,
   sessionSecret: sessionSecret || 'dev-secret-change-me',
   dbPath: process.env.DB_PATH || path.join(__dirname, '..', 'data', 'scribbl.db'),
-  uploadsDir: path.join(__dirname, '..', 'public', 'uploads'),
+  uploadsDir: process.env.UPLOADS_DIR || path.join(__dirname, '..', 'public', 'uploads'),
   maxUploadBytes: 2 * 1024 * 1024,
   bcryptRounds: 12,
 };

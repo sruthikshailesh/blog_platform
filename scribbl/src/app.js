@@ -12,6 +12,7 @@ const config = require('./config');
 const users = require('./services/users');
 const { formatDate, relativeTime, initials, wordCount, readingTime } = require('./lib/text');
 const { coverStyle } = require('./lib/covers');
+const collage = require('./lib/collage');
 const { CATEGORIES } = require('./lib/validate');
 const SqliteStore = require('./lib/session-store');
 const { attachToken, verifyToken } = require('./middleware/csrf');
@@ -39,7 +40,8 @@ function createApp() {
         // Inline style attributes carry the cover accent colours.
         styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
         fontSrc: ["'self'", 'https://fonts.gstatic.com'],
-        imgSrc: ["'self'", 'https:'],
+        // blob: lets the editor shrink a photo in the browser before upload.
+        imgSrc: ["'self'", 'https:', 'blob:'],
         scriptSrc: ["'self'"],
         connectSrc: ["'self'"],
         objectSrc: ["'none'"],
@@ -86,6 +88,9 @@ function createApp() {
     res.locals.wordCount = wordCount;
     res.locals.readingTime = readingTime;
     res.locals.coverStyle = coverStyle;
+    res.locals.itemStyle = collage.itemStyle;
+    res.locals.pageHeight = collage.pageHeight;
+    res.locals.sortedItems = collage.sorted;
     res.locals.year = new Date().getFullYear();
     next();
   });
