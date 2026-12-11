@@ -1,0 +1,235 @@
+<%- include('partials/head', { title, bodyClass: 'landing loading' }) %>
+
+<!-- ============================================================
+     LOADER: "scribbl" is written, then the paper lifts or crushes
+     ============================================================ -->
+<div class="loader" id="loader" aria-hidden="true">
+  <div class="loader-inner">
+    <div class="paper" id="paper">
+      <div class="scribbl-track">
+        <span class="scribbl-word">scribbl</span>
+        <span class="pen"></span>
+      </div>
+    </div>
+    <div class="loader-meta">
+      <div class="loader-bar"><i id="loaderFill"></i></div>
+      <div class="loader-label" id="loaderLabel">writing your page 0%</div>
+    </div>
+  </div>
+</div>
+
+<%- include('partials/nav') %>
+
+<main>
+
+<!-- ============================================================
+     HERO
+     ============================================================ -->
+<section class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="eyebrow enter-eyebrow">A journal, online</p>
+      <h1>
+        <span class="mask mask-1"><span>Write slowly.</span></span>
+        <span class="mask mask-2 line-2"><span>Read with care.</span></span>
+      </h1>
+      <p class="hero-sub enter-sub">scribbl is a quiet home for long-form writing. Fewer posts, more thought. Read what others have written, and share your own when you're ready.</p>
+      <div class="hero-cta">
+        <a href="/read" class="btn btn-primary enter-cta">Read the latest <span class="arrow" aria-hidden="true">→</span></a>
+        <a href="<%= currentUser ? '/write' : '/join' %>" class="btn btn-ghost enter-cta">Start writing</a>
+      </div>
+      <div class="hero-meta enter-meta">
+        <span><b>No likes</b>, no ads</span>
+        <span><b>Long-form</b> only</span>
+        <span><b>Slow</b> by design</span>
+      </div>
+    </div>
+
+    <div class="stage" aria-hidden="true">
+      <div class="notebook">
+        <div class="back-sheet"></div>
+        <div class="front-sheet sheet-float">
+          <div class="margin-line"></div>
+          <div class="scribble-note">scribbl</div>
+          <div class="rule"></div>
+          <div class="rule"></div>
+          <div class="rule short"></div>
+          <div class="rule"></div>
+          <div class="rule"></div>
+        </div>
+        <div class="pen-mark"></div>
+      </div>
+      <% chips.forEach(function (chip) { %>
+        <span class="chip <%= chip.className %>"><%= chip.category %> · <%= chip.read %> min</span>
+      <% }); %>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     TICKER
+     ============================================================ -->
+<div class="ticker" aria-hidden="true">
+  <div class="ticker-track">
+    <div class="ticker-set">
+      <% ticker.forEach(function (word) { %><span><%= word %></span><% }); %>
+    </div>
+    <div class="ticker-set">
+      <% ticker.forEach(function (word) { %><span><%= word %></span><% }); %>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     LATEST FROM THE COMMUNITY
+     ============================================================ -->
+<section id="read">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div>
+        <p class="eyebrow">From the pages</p>
+        <h2>Latest from the community</h2>
+      </div>
+      <a href="/read" class="text-link">See all notes →</a>
+    </div>
+
+    <% if (!latest.length) { %>
+      <div class="empty">
+        <h2>The shelf is quiet</h2>
+        <p>No notes have been published yet. Be the first to leave one here.</p>
+        <a class="btn btn-primary" href="/write">Start writing <span class="arrow" aria-hidden="true">→</span></a>
+      </div>
+    <% } else { %>
+      <div class="grid">
+        <% latest.forEach(function (post, index) { %>
+          <article class="card reveal" style="--d:<%= index * 120 %>ms">
+            <a class="card-link" href="/p/<%= post.slug %>">
+              <div class="cover" style="<%= coverStyle(post.category) %>">
+                <% if (post.cover_path) { %>
+                  <img class="card-cover-img" src="<%= post.cover_path %>" alt="">
+                <% } else { %><span class="wave"></span><% } %>
+              </div>
+              <div class="card-body">
+                <span class="tag"><%= post.category %></span>
+                <div class="meta"><span class="avatar"><%= initials(post.author_name) %></span> <%= post.author_name %> <span>·</span> <%= post.read_minutes %> min</div>
+                <h3><%= post.title %></h3>
+                <p class="hook"><%= post.excerpt %></p>
+                <span class="read-more">Read the note →</span>
+              </div>
+            </a>
+          </article>
+        <% }); %>
+      </div>
+    <% } %>
+  </div>
+</section>
+
+<!-- ============================================================
+     FEATURED ESSAY
+     ============================================================ -->
+<% if (featured) { %>
+<section class="featured">
+  <div class="wrap feature-grid">
+    <div class="feature-cover reveal" aria-hidden="true">
+      <% if (featured.cover_path) { %>
+        <img class="card-cover-img" src="<%= featured.cover_path %>" alt="">
+      <% } else { %>
+        <div class="sun"></div>
+        <div class="hill back"></div>
+        <div class="hill"></div>
+      <% } %>
+    </div>
+    <div class="feature-copy reveal" style="--d:150ms">
+      <p class="eyebrow">Editor's pick · <%= featured.category %></p>
+      <h2><%= featured.title %></h2>
+      <p class="drop"><%= featured.excerpt %></p>
+      <div class="byline">
+        <span class="avatar"><%= initials(featured.author_name) %></span>
+        <div><b><%= featured.author_name %></b><br><%= formatDate(featured.published_at) %> · <%= featured.read_minutes %> min read</div>
+      </div>
+      <a href="/p/<%= featured.slug %>" class="btn btn-primary">Read the essay <span class="arrow" aria-hidden="true">→</span></a>
+    </div>
+  </div>
+</section>
+<% } %>
+
+<!-- ============================================================
+     HOW IT WORKS
+     ============================================================ -->
+<section id="write">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div>
+        <p class="eyebrow">How scribbl works</p>
+        <h2>Write it, sit with it, share it</h2>
+      </div>
+    </div>
+    <div class="steps">
+      <div class="step reveal" style="--d:0ms">
+        <div class="step-num">01</div>
+        <h3>Write without pressure</h3>
+        <p>A plain editor with headings, quotes, and images. No word-count goals, no streaks, no ticking counters.</p>
+      </div>
+      <div class="step reveal" style="--d:120ms">
+        <div class="step-num">02</div>
+        <h3>Sit with it</h3>
+        <p>Drafts stay private until you're ready. Come back tomorrow, read it aloud, and edit it slowly.</p>
+      </div>
+      <div class="step reveal" style="--d:240ms">
+        <div class="step-num">03</div>
+        <h3>Share when it's ready</h3>
+        <p>Publish to the community and let readers respond with a note in the margin, not a number.</p>
+      </div>
+    </div>
+    <div class="principles reveal">
+      <span>No likes</span><span>No ads</span><span>No algorithmic feed</span><span>Readable on any screen</span><span>Your words, your export</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     CTA
+     ============================================================ -->
+<section class="cta-section">
+  <div class="wrap">
+    <div class="cta reveal">
+      <h2>Your next note starts with one line.</h2>
+      <p>Join scribbl, write slowly, and read the people who do the same.</p>
+      <a href="<%= currentUser ? '/write' : '/join' %>" class="btn btn-light">Start writing <span class="arrow" aria-hidden="true">→</span></a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ============================================================
+     FOOTER
+     ============================================================ -->
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a href="/" class="logo" aria-label="scribbl home">scrib<span>bl</span></a>
+        <p style="color: var(--muted); font-size: 15px; margin-top: 12px; max-width: 30ch;">A quiet home for long-form writing.</p>
+      </div>
+      <div>
+        <h4>Read</h4>
+        <a href="/read">Latest</a><a href="/read?category=Essays">Essays</a><a href="/read?category=Travel">Travel</a><a href="/read?category=Tech">Tech</a>
+      </div>
+      <div>
+        <h4>Write</h4>
+        <a href="/write">Start a note</a><a href="/drafts">Drafts</a><a href="/read?category=Poetry">Poetry</a>
+      </div>
+      <div>
+        <h4>About</h4>
+        <a href="/read">Our values</a><a href="/u/<%= latest.length ? latest[0].author_username : '' %>">Writers</a><a href="/settings">Settings</a>
+        <button class="replay" id="replayLoader" type="button">Replay loader</button>
+      </div>
+    </div>
+    <p class="foot-note">© <%= year %> scribbl. Made slowly.</p>
+  </div>
+</footer>
+
+<script src="/assets/landing.js" defer></script>
+</body>
+</html>

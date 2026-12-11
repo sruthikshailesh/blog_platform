@@ -1,0 +1,53 @@
+<%- include('partials/head', { title }) %>
+<%- include('partials/nav') %>
+
+<main class="page-main">
+  <div class="wrap">
+    <header class="profile-head">
+      <span class="avatar"><%= initials(person.name) %></span>
+      <div>
+        <h1><%= person.name %></h1>
+        <p class="handle">@<%= person.username %></p>
+        <% if (person.bio) { %><p class="bio"><%= person.bio %></p><% } %>
+        <p class="joined">Here since <%= formatDate(person.created_at) %></p>
+        <div class="profile-actions">
+          <% if (isMe) { %>
+            <a class="btn btn-ghost" href="/settings">Edit your profile</a>
+            <a class="btn btn-primary" href="/write">Write a new note <span class="arrow" aria-hidden="true">→</span></a>
+          <% } %>
+        </div>
+      </div>
+    </header>
+
+    <p class="section-label">Published notes (<%= posts.length %>)</p>
+    <% if (!posts.length) { %>
+      <div class="empty">
+        <h2>Nothing here yet</h2>
+        <p><%= isMe ? 'Your first note is waiting to be written.' : 'This writer has not published a note yet.' %></p>
+        <% if (isMe) { %><a class="btn btn-primary" href="/write">Start writing <span class="arrow" aria-hidden="true">→</span></a><% } %>
+      </div>
+    <% } else { %>
+      <div class="grid feed-grid">
+        <% posts.forEach(function (post) { %>
+          <article class="card">
+            <a class="card-link" href="/p/<%= post.slug %>">
+              <div class="cover" style="<%= coverStyle(post.category) %>">
+                <% if (post.cover_path) { %>
+                  <img class="card-cover-img" src="<%= post.cover_path %>" alt="">
+                <% } else { %><span class="wave"></span><% } %>
+              </div>
+              <div class="card-body">
+                <span class="tag"><%= post.category %></span>
+                <h3><%= post.title %></h3>
+                <p class="card-excerpt"><%= post.excerpt %></p>
+                <span class="read-more"><%= post.read_minutes %> min read →</span>
+              </div>
+            </a>
+          </article>
+        <% }); %>
+      </div>
+    <% } %>
+  </div>
+</main>
+
+<%- include('partials/app-foot') %>

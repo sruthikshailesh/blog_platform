@@ -1,0 +1,59 @@
+<%- include('partials/head', { title }) %>
+<%- include('partials/nav') %>
+
+<main>
+  <div class="wrap auth-shell">
+    <div class="auth-copy">
+      <p class="eyebrow">A journal, online</p>
+      <h1>Start with <em>one line.</em></h1>
+      <p>scribbl is a quiet home for long-form writing. Fewer posts, more thought. No likes, no followers, no numbers to chase.</p>
+      <ul>
+        <li>A plain editor that saves as you write</li>
+        <li>Drafts stay private until you publish</li>
+        <li>Readers answer with notes, not scores</li>
+      </ul>
+    </div>
+
+    <div class="auth-card">
+      <h2>Create your account</h2>
+      <p class="small muted" style="margin-bottom:20px;">It takes a minute. Then you can write.</p>
+
+      <form class="form" id="joinForm" novalidate>
+        <div class="field">
+          <label for="name">Name</label>
+          <input id="name" name="name" type="text" autocomplete="name" required value="">
+          <span class="field-error" data-error-for="name" hidden></span>
+        </div>
+
+        <div class="field">
+          <label for="username">Username</label>
+          <input id="username" name="username" type="text" autocomplete="username" required
+                 pattern="[a-z0-9_]{3,20}" value="">
+          <span class="hint">3 to 20 characters. Lowercase letters, numbers and underscores.</span>
+          <span class="field-error" data-error-for="username" hidden></span>
+        </div>
+
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" autocomplete="email" required value="">
+          <span class="field-error" data-error-for="email" hidden></span>
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8">
+          <span class="hint">At least 8 characters.</span>
+          <span class="field-error" data-error-for="password" hidden></span>
+        </div>
+
+        <p class="form-error" data-form-error hidden></p>
+        <button class="btn btn-primary" type="submit">Create account <span class="arrow" aria-hidden="true">→</span></button>
+      </form>
+
+      <p class="switch">Already here? <a href="/signin">Sign in</a></p>
+    </div>
+  </div>
+</main>
+
+<%- include('partials/app-foot') %>
+<script src="/assets/auth.js" defer></script>

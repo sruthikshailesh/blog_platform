@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %></title>
+  <meta name="description" content="<%= typeof description !== 'undefined' && description ? description : 'scribbl is a quiet home for long-form writing.' %>">
+  <meta name="csrf-token" content="<%= csrfToken %>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@400;500;600&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/landing.css">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <% if (typeof bodyClass === 'undefined' || bodyClass !== 'landing') { %>
+    <script src="/assets/app.js" defer></script>
+  <% } %>
+  <%- typeof extraHead !== 'undefined' ? extraHead : '' %>
+</head>
+<body class="<%= typeof bodyClass !== 'undefined' ? bodyClass : 'page' %>">

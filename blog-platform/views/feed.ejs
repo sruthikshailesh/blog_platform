@@ -1,0 +1,33 @@
+<%- include('partials/head', { title: 'Read' }) %>
+
+<section class="wrap feed">
+  <header class="feed-head">
+    <p class="eyebrow">The reading feed</p>
+    <h1 class="feed-title">Notes from people who write slowly</h1>
+  </header>
+
+  <nav class="chips" aria-label="Filter by topic">
+    <% categories.forEach((name) => { %>
+      <a class="chip <%= name === category ? 'is-active' : '' %>"
+         href="/read<%= name === 'All' ? '' : '?category=' + encodeURIComponent(name) %>"
+         <%= name === category ? 'aria-current="page"' : '' %>><%= name %></a>
+    <% }) %>
+  </nav>
+
+  <div class="card-grid" id="feed-list" data-page="<%= page %>" data-category="<%= category %>">
+    <%- include('partials/feed-cards', { posts: posts, liked }) %>
+  </div>
+
+  <% if (!posts.length) { %>
+    <p class="empty-note">No notes here yet. Try another topic.</p>
+  <% } %>
+
+  <div class="load-more-row">
+    <button class="btn btn-secondary" type="button" id="load-more" <%= hasMore ? '' : 'hidden' %>>
+      Load more
+    </button>
+  </div>
+  <p class="feed-count" aria-live="polite"><%= total %> notes in total</p>
+</section>
+
+<%- include('partials/foot') %>

@@ -1,0 +1,76 @@
+<%- include('partials/head', { title }) %>
+<%- include('partials/nav') %>
+
+<main class="page-main">
+  <div class="wrap">
+    <div class="page-head">
+      <div class="head-row">
+        <div>
+          <p class="eyebrow">Your desk</p>
+          <h1>Your notes</h1>
+          <p class="lede">Drafts stay private until you publish. Nothing here is counted or ranked.</p>
+        </div>
+        <a class="btn btn-primary" href="/write">Write a new note <span class="arrow" aria-hidden="true">→</span></a>
+      </div>
+    </div>
+
+    <p class="section-label">Drafts (<%= drafts.length %>)</p>
+    <% if (!drafts.length) { %>
+      <div class="empty">
+        <h2>No drafts yet</h2>
+        <p>Start with one line. It does not have to be good yet.</p>
+        <a class="btn btn-primary" href="/write">Start writing <span class="arrow" aria-hidden="true">→</span></a>
+      </div>
+    <% } else { %>
+      <div class="list-card">
+        <% drafts.forEach(function (post) { %>
+          <div class="draft-row" data-post-row="<%= post.id %>">
+            <div>
+              <h3><a href="/write?id=<%= post.id %>"><%= post.title || 'Untitled note' %></a></h3>
+              <div class="draft-meta">
+                <span class="status-pill">Draft</span>
+                <span><%= post.category %></span>
+                <span>Edited <%= relativeTime(post.updated_at) %></span>
+                <span><%= post.read_minutes %> min read</span>
+              </div>
+            </div>
+            <div class="row-actions">
+              <a href="/write?id=<%= post.id %>">Edit</a>
+              <a href="/p/<%= post.slug %>">Preview</a>
+              <button type="button" class="danger" data-delete-post="<%= post.id %>" data-title="<%= post.title %>">Delete</button>
+            </div>
+          </div>
+        <% }); %>
+      </div>
+    <% } %>
+
+    <p class="section-label">Published (<%= published.length %>)</p>
+    <% if (!published.length) { %>
+      <p class="muted small">Nothing published yet. When a note is ready, it will live here.</p>
+    <% } else { %>
+      <div class="list-card">
+        <% published.forEach(function (post) { %>
+          <div class="draft-row" data-post-row="<%= post.id %>">
+            <div>
+              <h3><a href="/p/<%= post.slug %>"><%= post.title %></a></h3>
+              <div class="draft-meta">
+                <span class="status-pill published">Published</span>
+                <span><%= post.category %></span>
+                <span><%= formatDate(post.published_at) %></span>
+                <span><%= post.read_minutes %> min read</span>
+              </div>
+            </div>
+            <div class="row-actions">
+              <a href="/write?id=<%= post.id %>">Edit</a>
+              <a href="/p/<%= post.slug %>">Preview</a>
+              <button type="button" class="danger" data-delete-post="<%= post.id %>" data-title="<%= post.title %>">Delete</button>
+            </div>
+          </div>
+        <% }); %>
+      </div>
+    <% } %>
+  </div>
+</main>
+
+<%- include('partials/app-foot') %>
+<script src="/assets/drafts.js" defer></script>

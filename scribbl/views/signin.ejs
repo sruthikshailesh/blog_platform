@@ -1,0 +1,49 @@
+<%- include('partials/head', { title }) %>
+<%- include('partials/nav') %>
+
+<main>
+  <div class="wrap auth-shell">
+    <div class="auth-copy">
+      <p class="eyebrow">Welcome back</p>
+      <h1>The page <em>waits.</em></h1>
+      <p>Sign in to keep writing, to answer other writers, and to read the notes you have saved.</p>
+      <ul>
+        <li>Your drafts are exactly where you left them</li>
+        <li>Notes in the margin, from real readers</li>
+        <li>Nothing is ranked, nothing is counted</li>
+      </ul>
+    </div>
+
+    <div class="auth-card">
+      <h2>Sign in</h2>
+      <p class="small muted" style="margin-bottom:20px;">Use your email or your username.</p>
+
+      <form class="form" id="signinForm" data-next="<%= next %>" novalidate>
+        <div class="field">
+          <label for="identifier">Email or username</label>
+          <input id="identifier" name="identifier" type="text" autocomplete="username" required value="">
+          <span class="field-error" data-error-for="identifier" hidden></span>
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+          <span class="field-error" data-error-for="password" hidden></span>
+        </div>
+
+        <label class="checkbox">
+          <input type="checkbox" name="remember" value="1">
+          Remember me for 30 days
+        </label>
+
+        <p class="form-error" data-form-error hidden></p>
+        <button class="btn btn-primary" type="submit">Sign in <span class="arrow" aria-hidden="true">→</span></button>
+      </form>
+
+      <p class="switch">New here? <a href="/join">Join scribbl</a></p>
+    </div>
+  </div>
+</main>
+
+<%- include('partials/app-foot') %>
+<script src="/assets/auth.js" defer></script>

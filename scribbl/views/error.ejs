@@ -1,0 +1,13 @@
+<%- include('partials/head', { title: `scribbl: ${status}`, description: '' }) %>
+<%- include('partials/nav') %>
+
+<main class="page-main">
+  <div class="narrow error-page">
+    <div class="big" aria-hidden="true"><%= status %></div>
+    <h1><%= status === 404 ? 'This page is not here' : 'Something slipped' %></h1>
+    <p><%= message %></p>
+    <a class="btn btn-primary" href="/">Back to the front page <span class="arrow" aria-hidden="true">→</span></a>
+  </div>
+</main>
+
+<%- include('partials/app-foot') %>

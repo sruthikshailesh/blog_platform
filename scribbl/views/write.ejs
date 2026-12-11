@@ -1,0 +1,105 @@
+<%- include('partials/head', { title }) %>
+<%- include('partials/nav') %>
+
+<main class="editor-main">
+  <div class="editor-shell">
+    <div class="editor-top">
+      <a class="text-link" href="/drafts">← Your notes</a>
+      <span class="state" id="saveState" aria-live="polite">
+        <%= post ? 'Saved ' + relativeTime(post.updated_at) : 'New note' %>
+      </span>
+      <div class="publish-bar">
+        <span class="quiet small muted" id="wordCount">
+          <%= post ? wordCount(post.body_md) : 0 %> words · <%= post ? readingTime(post.body_md) : 1 %> min
+        </span>
+        <button class="btn btn-ghost" type="button" id="unpublishBtn" <%= post && post.status === 'published' ? '' : 'hidden' %>>Unpublish</button>
+        <button class="btn btn-primary" type="button" id="publishBtn">Publish</button>
+      </div>
+    </div>
+
+    <form id="editorForm" class="form" novalidate>
+      <div class="editor-fields">
+        <label class="visually-hidden" for="title">Title</label>
+        <input class="editor-title" id="title" name="title" type="text" maxlength="160"
+               placeholder="A title, when you have one" value="<%= post ? post.title : '' %>">
+
+        <label class="visually-hidden" for="dek">Dek</label>
+        <input class="editor-dek" id="dek" name="dek" type="text" maxlength="300"
+               placeholder="One line that says why it matters" value="<%= post ? post.dek : '' %>">
+
+        <div class="editor-meta">
+          <label class="visually-hidden" for="category">Category</label>
+          <select id="category" name="category">
+            <% categories.forEach(function (category) { %>
+              <option value="<%= category %>" <%= post && post.category === category ? 'selected' : '' %>><%= category %></option>
+            <% }); %>
+          </select>
+
+          <span class="quiet" aria-hidden="true">·</span>
+
+          <div class="cover-row">
+            <label class="file-input" for="cover">Cover image (JPG, PNG or WebP, 2MB)</label>
+            <input class="file-input" id="cover" name="cover" type="file" accept="image/jpeg,image/png,image/webp">
+            <% if (post && post.cover_path) { %>
+              <img class="cover-thumb" src="<%= post.cover_path %>" alt="Current cover">
+            <% } %>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar" role="group" aria-label="Formatting">
+        <button type="button" data-md="bold">Bold</button>
+        <button type="button" data-md="italic">Italic</button>
+        <button type="button" data-md="heading">Heading</button>
+        <button type="button" data-md="quote">Quote</button>
+        <button type="button" data-md="link">Link</button>
+        <button type="button" data-md="image">Image</button>
+        <button type="button" data-md="list">List</button>
+        <button type="button" class="editor-toggle" id="togglePreview" aria-pressed="false">Preview</button>
+      </div>
+
+      <div class="editor-split" id="editorSplit" data-mode="write">
+        <div class="editor-pane">
+          <label class="visually-hidden" for="body">Body, in Markdown</label>
+          <textarea id="body" name="body" spellcheck="true"
+                    placeholder="Write without pressure. Markdown works here: **bold**, *italic*, # heading, > quote, [link](https://example.com)."><%= post ? post.body_md : '' %></textarea>
+        </div>
+        <div class="editor-pane preview-pane" id="previewPane" aria-live="polite">
+          <div class="prose" id="previewBody"></div>
+        </div>
+      </div>
+
+      <p class="form-error" data-form-error hidden></p>
+    </form>
+  </div>
+</main>
+
+<div class="modal" id="publishModal" role="dialog" aria-modal="true" aria-labelledby="publishTitle">
+  <div class="modal-card">
+    <h2 id="publishTitle">Publish this note?</h2>
+    <p class="small muted">It will appear in the feed, newest first. You can unpublish later.</p>
+    <dl class="kv">
+      <dt>Title</dt><dd id="confirmTitle">Untitled</dd>
+      <dt>Slug</dt><dd id="confirmSlug">/p/…</dd>
+      <dt>Category</dt><dd id="confirmCategory">Essays</dd>
+    </dl>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" type="button" id="cancelPublish">Keep editing</button>
+      <button class="btn btn-primary" type="button" id="confirmPublish">Publish</button>
+    </div>
+  </div>
+</div>
+
+<script type="application/json" id="editorData"><%- JSON.stringify({
+  id: post ? post.id : null,
+  slug: post ? post.slug : null,
+  status: post ? post.status : 'draft',
+  title: post ? post.title : '',
+  dek: post ? post.dek : '',
+  category: post ? post.category : 'Essays',
+  body: post ? post.body_md : '',
+  words: post ? wordCount : 0,
+  minutes: post ? readingTime : 1
+}) %></script>
+<script src="/assets/editor.js" defer></script>
+<%- include('partials/app-foot') %>

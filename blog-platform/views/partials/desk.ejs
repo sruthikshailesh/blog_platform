@@ -1,0 +1,60 @@
+<!-- ============================================================
+     YOUR DESK — a pull-down glass panel for signed-in readers.
+     Filled from GET /api/desk by public/js/desk.js.
+     ============================================================ -->
+<div class="desk-panel" id="desk-panel" role="dialog" aria-modal="true"
+     aria-labelledby="desk-title" hidden>
+  <div class="desk-sheet" data-desk-sheet>
+    <header class="desk-head">
+      <h2 class="desk-title" id="desk-title">Your desk</h2>
+      <button class="desk-close" type="button" data-desk-close aria-label="Close your desk">Close</button>
+    </header>
+
+    <div class="desk-grid">
+      <section class="desk-card" aria-labelledby="desk-reading-title" data-desk-card="reading">
+        <p class="desk-eyebrow">Continue reading</p>
+        <h3 class="desk-card-title" id="desk-reading-title" data-reading-title>Nothing open</h3>
+        <div class="desk-progress" role="img" aria-label="Reading progress" data-reading-bar>
+          <span data-reading-fill></span>
+        </div>
+        <p class="desk-meta" data-reading-meta>Open a note to begin.</p>
+        <a class="desk-link" href="/read" data-reading-link hidden>Resume <span aria-hidden="true">→</span></a>
+      </section>
+
+      <section class="desk-card" aria-labelledby="desk-writing-title" data-desk-card="draft">
+        <p class="desk-eyebrow">Continue writing</p>
+        <h3 class="desk-card-title" id="desk-writing-title" data-draft-title>Nothing in progress</h3>
+        <p class="desk-meta" data-draft-meta>Start a new note when you are ready.</p>
+        <a class="desk-link" href="/write" data-draft-link>Start writing <span aria-hidden="true">→</span></a>
+      </section>
+
+      <section class="desk-card" aria-labelledby="desk-week-title" data-desk-card="week">
+        <p class="desk-eyebrow">This week</p>
+        <h3 class="desk-card-title desk-week" id="desk-week-title">
+          <span data-week-words>0</span> <span class="desk-week-unit">words</span>
+        </h3>
+        <p class="desk-meta" data-week-days>across 0 days</p>
+        <p class="desk-quiet">No streaks. Just words.</p>
+      </section>
+
+      <section class="desk-card" aria-labelledby="desk-following-title" data-desk-card="following">
+        <p class="desk-eyebrow">From the notes you follow</p>
+        <h3 class="desk-card-title" id="desk-following-title" data-following-title>Notes from writers</h3>
+        <ul class="desk-list" data-following-list></ul>
+        <p class="desk-meta" data-following-empty hidden>
+          Follow a writer to see their notes here.
+          <a class="desk-link" href="/read">Browse the feed <span aria-hidden="true">→</span></a>
+        </p>
+      </section>
+    </div>
+
+    <footer class="desk-foot">
+      <a href="/drafts">Drafts</a>
+      <a href="/settings">Settings</a>
+    </footer>
+
+    <button class="desk-handle" type="button" data-desk-close aria-label="Close your desk">
+      <span aria-hidden="true"></span>
+    </button>
+  </div>
+</div>

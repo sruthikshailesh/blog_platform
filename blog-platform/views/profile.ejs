@@ -1,0 +1,30 @@
+<%- include('partials/head', { title: profile.name }) %>
+
+<section class="wrap profile">
+  <header class="profile-head">
+    <span class="avatar avatar-lg" aria-hidden="true"><%= initials(profile.name) %></span>
+    <div>
+      <p class="eyebrow">Writer</p>
+      <h1 class="page-title"><%= profile.name %></h1>
+      <p class="profile-bio"><%= profile.bio || 'This writer has not added a bio yet.' %></p>
+      <p class="meta">Writing here since <%= formatDate(profile.created_at) %></p>
+    </div>
+  </header>
+
+  <div class="section-head">
+    <h2 class="section-title">Notes</h2>
+    <span class="section-link"><%= posts.length %> published</span>
+  </div>
+
+  <div class="card-grid">
+    <% posts.forEach((post) => { %>
+      <%- include('partials/card', { post, liked }) %>
+    <% }) %>
+  </div>
+
+  <% if (!posts.length) { %>
+    <p class="empty-note">No published notes yet.</p>
+  <% } %>
+</section>
+
+<%- include('partials/foot') %>

@@ -1,0 +1,149 @@
+# scribbl
+
+A quiet home for long-form writing. Server-rendered pages, a small JSON API, and a warm, slow design.
+
+No likes, no follower counts, no ads, no algorithmic feed. The feed is chronological.
+
+## Stack
+
+- Node.js 20+ and Express 4
+- better-sqlite3 (one file, `data/scribbl.db`)
+- EJS templates, vanilla JS (no frontend framework)
+- bcrypt password hashes (cost 12), express-session with a SQLite session store
+- zod for input checks, helmet with a CSP, express-rate-limit on auth
+- marked + sanitize-html for Markdown
+- node:test for tests
+
+## Setup in 5 steps
+
+1. **Install**
+
+   ```bash
+   npm install
+   ```
+
+2. **Set the environment**
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   Then edit `.env` and set `SESSION_SECRET` to a long random string. The app fails fast in production if it is missing.
+
+3. **Seed the database (dev data)**
+
+   ```bash
+   npm run seed
+   ```
+
+4. **Start the app**
+
+   ```bash
+   npm start          # http://127.0.0.1:3000
+   npm run dev        # same, restarts on file changes
+   ```
+
+5. **Check it**
+
+   ```bash
+   npm test
+   ```
+
+## Dev accounts
+
+`npm run seed` creates 5 authors. **Dev only.** Every account uses the password `password123`.
+
+| Name | Email | Username |
+| --- | --- | --- |
+| Mira Sol | mira@example.com | mira |
+| Jonas Reed | jonas@example.com | jonas |
+| Priya Nair | priya@example.com | priya |
+| Arjun Mehta | arjun@example.com | arjun |
+| Lena Das | lena@example.com | lena |
+
+Never reuse these accounts or this password outside local development.
+
+## Environment variables
+
+| Name | Default | Notes |
+| --- | --- | --- |
+| `PORT` | `3000` | Port on 127.0.0.1 |
+| `SESSION_SECRET` | dev fallback | Required in production |
+| `NODE_ENV` | `development` | `production` turns on secure cookies and long asset caching |
+| `DB_PATH` | `./data/scribbl.db` | SQLite file location |
+
+## Routes
+
+### Pages
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| GET | `/` | Landing page with real posts, featured note, loader |
+| GET | `/read` | Chronological feed, category filter, Load more |
+| GET | `/p/:slug` | Article, comments, author card, related notes |
+| GET | `/join` | Sign-up form |
+| GET | `/signin` | Sign-in form |
+| GET | `/write` | Editor (auth). `?id=` opens an existing note |
+| GET | `/drafts` | Your drafts and published notes (auth) |
+| GET | `/u/:username` | Profile |
+| GET | `/settings` | Profile, password, delete account (auth) |
+
+### API (JSON)
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| POST | `/api/auth/signup` | Create an account, start a session |
+| POST | `/api/auth/login` | Sign in (email or username), 5 tries / 15 min |
+| POST | `/api/auth/logout` | Sign out |
+| GET | `/api/auth/me` | Current user and CSRF token |
+| GET | `/api/posts` | Published posts (`category`, `page`, `limit`) |
+| GET | `/api/posts/:slug` | One post (published, or your own draft) |
+| POST | `/api/posts` | Create a draft |
+| POST | `/api/posts/preview` | Render Markdown for the live preview (auth) |
+| PATCH | `/api/posts/:id` | Autosave and edits (owner only) |
+| POST | `/api/posts/:id/publish` | Publish (owner only) |
+| POST | `/api/posts/:id/unpublish` | Back to drafts (owner only) |
+| DELETE | `/api/posts/:id` | Delete a note (owner only) |
+| POST | `/api/posts/:id/cover` | Upload a cover (multipart, 2MB) |
+| GET | `/api/posts/:id/comments` | Threaded comments |
+| POST | `/api/posts/:id/comments` | Add a comment or reply (auth) |
+| DELETE | `/api/comments/:id` | Soft-delete your comment (auth) |
+| GET | `/api/users/:username` | Public profile data |
+| PATCH | `/api/me` | Edit name, bio, username |
+| POST | `/api/me/password` | Change password (needs current one) |
+| DELETE | `/api/me` | Delete the account (needs password) |
+
+Errors always look like this:
+
+```json
+{ "error": { "code": "VALIDATION", "message": "Check the fields below.", "fields": { "email": "Use a valid email address." } } }
+```
+
+## Project layout
+
+```
+src/
+  app.js            Express app (helmet, session, routes)
+  server.js         Starts the server
+  config.js         Env values, fail-fast checks
+  db.js             SQLite open + schema
+  seed.js           Dev data
+  lib/              slug, text, uploads, validate, session store, covers
+  middleware/       auth, CSRF, error shape
+  services/         posts, users, comments, markdown
+  routes/           pages, api-auth, api-posts, api-comments, api-me
+views/              EJS pages and partials
+public/assets/      CSS and client JS
+public/uploads/     Cover images (gitignored)
+tests/              node:test suites
+schema.sql          Tables and indexes
+```
+
+## Notes
+
+- **CSRF:** a token in the session is sent back in `X-CSRF-Token` or a `_csrf` form field. SameSite=Lax is also set, and a same-origin check runs on writes.
+- **Uploads:** the file type comes from the first bytes, not the extension. Names are random. Files land in `public/uploads` and are served as static files.
+- **Markdown:** rendered on the server with marked, then sanitized. Raw HTML in a post is escaped or removed.
+- **Draft privacy:** only the author sees a draft. Everyone else gets 404.
+- **Sessions:** stored in the `sessions` table so restarts do not sign everyone out. "Remember me" extends the cookie to 30 days.
+- **Reduced motion:** the loader, drawing and reveal animations are turned off.

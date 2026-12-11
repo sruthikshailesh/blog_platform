@@ -1,0 +1,42 @@
+<article class="card" data-card>
+  <%# One stretched link makes the whole card clickable, and keeps the buttons valid HTML. %>
+  <a class="card-link" href="/read/<%= post.slug %>" aria-label="Read <%= post.title %>"></a>
+
+  <div class="card-cover">
+    <% if (post.cover_image_url) { %>
+      <img src="<%= post.cover_image_url %>" alt="<%= post.cover_alt || post.title %>" loading="lazy" />
+    <% } else { %>
+      <div class="cover-blank" aria-hidden="true"><%= post.category %></div>
+    <% } %>
+  </div>
+
+  <div class="card-body">
+    <p class="card-byline">
+      <span class="avatar" aria-hidden="true"><%= initials(post.author_name) %></span>
+      <a class="author-link" href="/u/<%= encodeURIComponent(post.author_name) %>"><%= post.author_name %></a>
+      <span class="dot" aria-hidden="true">·</span>
+      <span><%= post.read_minutes %> min read</span>
+    </p>
+
+    <h3 class="card-title"><%= post.title %></h3>
+    <p class="card-excerpt"><%= post.excerpt %></p>
+
+    <div class="card-foot">
+      <button class="like-button" type="button"
+              data-like="<%= post.id %>"
+              aria-pressed="<%= liked.has(post.id) ? 'true' : 'false' %>"
+              aria-label="Like this note">
+        <svg class="heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-9.2A3.8 3.8 0 0112 8a3.8 3.8 0 017 2.8C19 15.6 12 20 12 20z"/></svg>
+        <span class="count" data-like-count><%= post.like_count %></span>
+      </button>
+
+      <span class="foot-stat">
+        <svg class="bubble" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>
+        <span data-comment-count><%= post.comment_count %></span>
+        <span class="sr-only">comments</span>
+      </span>
+
+      <span class="read-link">Read</span>
+    </div>
+  </div>
+</article>

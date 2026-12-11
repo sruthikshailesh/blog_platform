@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= typeof title !== 'undefined' && title ? title + ' — scribbl' : 'scribbl' %></title>
+  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="/css/desk.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="logo" href="/" aria-label="scribbl home">scrib<span>bl</span></a>
+
+      <nav class="nav" aria-label="Main">
+        <a href="/read" <%= currentPath.startsWith('/read') ? 'aria-current="page"' : '' %>>Read</a>
+        <% if (currentUser) { %>
+          <a href="/write" <%= currentPath.startsWith('/write') ? 'aria-current="page"' : '' %>>Write</a>
+          <a href="/drafts" <%= currentPath.startsWith('/drafts') ? 'aria-current="page"' : '' %>>Your notes</a>
+          <button class="desk-trigger" id="desk-trigger" type="button"
+                  aria-expanded="false" aria-controls="desk-panel" aria-label="Open your desk">
+            <span class="desk-trigger-icon" aria-hidden="true">✎</span>
+            <span class="desk-trigger-text">Your desk</span>
+          </button>
+          <a class="nav-user" href="/u/<%= encodeURIComponent(currentUser.name) %>"><%= currentUser.name %></a>
+          <button class="link-button" type="button" data-logout>Log out</button>
+        <% } else { %>
+          <a href="/login">Log in</a>
+          <a class="btn btn-small" href="/signup">Join</a>
+        <% } %>
+      </nav>
+    </div>
+  </header>
+
+  <% if (currentUser) { %><%- include('desk') %><% } %>
+
+  <main id="main">

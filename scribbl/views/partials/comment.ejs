@@ -1,0 +1,39 @@
+<div class="comment" data-comment-id="<%= comment.id %>">
+  <div class="comment-head">
+    <span class="avatar"><%= initials(comment.author_name) %></span>
+    <a class="who" href="/u/<%= comment.author_username %>"><%= comment.author_name %></a>
+    <span class="when"><%= relativeTime(comment.created_at) %></span>
+  </div>
+  <p class="comment-body"><%= comment.body %></p>
+  <div class="comment-actions">
+    <% if (currentUser) { %>
+      <button class="link-button" type="button" data-reply-to="<%= comment.id %>"
+              data-reply-name="<%= comment.author_name %>">Reply</button>
+    <% } %>
+    <% if (comment.can_delete) { %>
+      <button class="link-button" type="button" data-delete-comment="<%= comment.id %>">Delete</button>
+    <% } %>
+  </div>
+
+  <div class="reply-slot" data-reply-slot="<%= comment.id %>"></div>
+
+  <% if (comment.replies.length) { %>
+    <div class="replies">
+      <% comment.replies.forEach(function (reply) { %>
+        <div class="comment" data-comment-id="<%= reply.id %>">
+          <div class="comment-head">
+            <span class="avatar"><%= initials(reply.author_name) %></span>
+            <a class="who" href="/u/<%= reply.author_username %>"><%= reply.author_name %></a>
+            <span class="when"><%= relativeTime(reply.created_at) %></span>
+          </div>
+          <p class="comment-body"><%= reply.body %></p>
+          <% if (reply.can_delete) { %>
+            <div class="comment-actions">
+              <button class="link-button" type="button" data-delete-comment="<%= reply.id %>">Delete</button>
+            </div>
+          <% } %>
+        </div>
+      <% }); %>
+    </div>
+  <% } %>
+</div>

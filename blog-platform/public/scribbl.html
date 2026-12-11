@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>scribbl: write slowly, read with care</title>
+<meta name="description" content="scribbl is a quiet home for long-form writing. Fewer posts, more thought.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@400;500;600&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   TOKENS
+   ============================================================ */
+:root {
+  --cream: #FAF5EE;
+  --cream-2: #F5EDE3;
+  --paper: #FFFDF8;
+  --line: #E6D9C8;
+  --ink: #3B3029;
+  --muted: #6B5D52;
+  --clay: #B07656;
+  --clay-d: #9A6148;
+  --clay-l: #EADBCB;
+  --eyebrow: #8C7A6B;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --serif: 'Lora', Georgia, serif;
+  --sans: 'Inter', system-ui, sans-serif;
+  --hand: 'Caveat', cursive;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: var(--sans);
+  color: var(--ink);
+  background: var(--cream);
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+body.loading { overflow: hidden; }
+img, svg { display: block; max-width: 100%; }
+a { color: inherit; text-decoration: none; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 600; margin: 0; line-height: 1.15; }
+p { margin: 0; }
+:focus-visible { outline: 2px solid var(--clay); outline-offset: 3px; border-radius: 6px; }
+.wrap { width: min(1140px, 92vw); margin: 0 auto; }
+.eyebrow {
+  font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase;
+  color: var(--clay); font-weight: 600;
+}
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ============================================================
+   LOADER: "scribbl" is written, then the paper lifts or crushes
+   ============================================================ */
+.loader {
+  position: fixed; inset: 0; z-index: 100;
+  background: #EFE4D6;
+  display: grid; place-items: center;
+}
+.loader.lift, .loader.crush { pointer-events: none; }
+.loader.lift { animation: bgOut 0.5s ease 0.5s forwards; }
+.loader.crush { animation: bgOut 0.45s ease 0.55s forwards; }
+
+.loader-inner { display: grid; justify-items: center; gap: 22px; }
+.paper {
+  position: relative;
+  width: min(720px, 88vw); height: min(420px, 58vh);
+  background-color: var(--paper);
+  background-image: repeating-linear-gradient(to bottom, transparent 0 47px, #EADBCB 47px 48px);
+  border-radius: 6px;
+  box-shadow: 0 30px 60px -20px rgba(59, 48, 41, 0.35), 0 4px 10px rgba(59, 48, 41, 0.08);
+  display: grid; place-items: center;
+  animation: paperIn 0.6s var(--ease) both;
+  transform-origin: 50% 100%;
+}
+.loader.lift .paper { animation: lift 1s var(--ease) forwards; }
+.loader.crush .paper { animation: crush 0.8s cubic-bezier(0.5, 0, 0.8, 0.4) forwards; }
+
+.scribbl-track {
+  position: relative; display: inline-block;
+  font-family: var(--hand); font-weight: 700;
+  font-size: clamp(64px, 13vw, 132px);
+  line-height: 1.1; color: var(--ink);
+}
+.scribbl-word {
+  display: inline-block;
+  clip-path: inset(-30% 100% -30% -5%);
+  animation: wipe 2s linear 0.5s forwards;
+}
+.pen {
+  position: absolute; top: -8%; left: 0;
+  width: 6px; height: 116%;
+  background: linear-gradient(var(--clay), var(--clay-d));
+  border-radius: 3px;
+  transform: rotate(-14deg);
+  box-shadow: 0 2px 6px rgba(154, 97, 72, 0.35);
+  animation: penMove 2s linear 0.5s forwards;
+  pointer-events: none;
+}
+.pen::after {
+  content: ""; position: absolute; left: 0; bottom: -10px;
+  width: 0; height: 0;
+  border-left: 3px solid transparent; border-right: 3px solid transparent;
+  border-top: 10px solid var(--clay-d);
+}
+.loader-meta { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.loader-label { font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.loader-bar { width: 220px; height: 3px; background: var(--clay-l); border-radius: 3px; overflow: hidden; }
+.loader-bar i { display: block; height: 100%; width: 0; background: var(--clay); }
+
+@keyframes paperIn { from { opacity: 0; transform: translateY(16px) rotate(-1deg); } to { opacity: 1; transform: none; } }
+@keyframes wipe { to { clip-path: inset(-30% -10% -30% -5%); } }
+@keyframes penMove {
+  0% { left: 0; opacity: 1; }
+  94% { left: 100%; opacity: 1; }
+  100% { left: 100%; opacity: 0; }
+}
+@keyframes lift {
+  0% { transform: none; opacity: 1; }
+  100% { transform: translateY(-120vh) rotate(-9deg) scale(0.96); opacity: 0; }
+}
+@keyframes crush {
+  0% { transform: none; border-radius: 6px; }
+  45% { transform: scale(0.72) rotate(5deg); border-radius: 30%; }
+  100% { transform: scale(0.04) rotate(25deg) translateY(45vh); opacity: 0; border-radius: 50%; }
+}
+@keyframes bgOut { to { opacity: 0; visibility: hidden; } }
+
+/* ============================================================
+   NAV: sticky, translucent, tightens on scroll
+   ============================================================ */
+.site-nav {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(250, 245, 238, 0.82);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+  transition: box-shadow 0.4s var(--ease);
+}
+.site-nav.scrolled { box-shadow: 0 8px 24px -12px rgba(59, 48, 41, 0.25); }
+.nav-inner {
+  display: flex; align-items: center; justify-content: space-between;
+  height: 68px; transition: height 0.4s var(--ease);
+}
+.site-nav.scrolled .nav-inner { height: 58px; }
+.logo { font-family: var(--serif); font-size: 24px; color: var(--ink); letter-spacing: -0.01em; }
+.logo span { color: var(--clay); font-style: italic; }
+.nav-links { display: flex; align-items: center; gap: 28px; }
+.nav-link {
+  position: relative; font-size: 15px; color: var(--muted);
+  padding: 4px 0; transition: color 0.3s;
+}
+.nav-link::after {
+  content: ""; position: absolute; left: 0; bottom: 0; width: 100%; height: 1px;
+  background: var(--clay); transform: scaleX(0); transform-origin: left;
+  transition: transform 0.45s var(--ease);
+}
+.nav-link:hover { color: var(--ink); }
+.nav-link:hover::after, .nav-link:focus-visible::after { transform: scaleX(1); }
+.btn-join {
+  background: var(--clay); color: #fff; font-size: 14px; font-weight: 500;
+  padding: 9px 20px; border-radius: 999px;
+  transition: transform 0.3s var(--ease), background 0.3s, box-shadow 0.3s;
+}
+.btn-join:hover { background: var(--clay-d); transform: translateY(-2px); box-shadow: 0 8px 18px -8px rgba(176, 118, 86, 0.6); }
+.burger {
+  display: none; background: none; border: 0; cursor: pointer;
+  width: 42px; height: 42px; border-radius: 10px; position: relative;
+}
+.burger span {
+  position: absolute; left: 11px; right: 11px; height: 2px; background: var(--ink);
+  transition: transform 0.35s var(--ease), opacity 0.2s;
+}
+.burger span:nth-child(1) { top: 15px; }
+.burger span:nth-child(2) { top: 21px; }
+.burger span:nth-child(3) { top: 27px; }
+.burger[aria-expanded="true"] span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+.burger[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+.burger[aria-expanded="true"] span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+.drawer {
+  display: none; position: absolute; top: 100%; left: 0; right: 0;
+  background: var(--cream); border-bottom: 1px solid var(--line);
+  padding: 12px 6vw 24px;
+  opacity: 0; transform: translateY(-10px);
+  transition: opacity 0.35s var(--ease), transform 0.35s var(--ease);
+}
+.drawer.open { opacity: 1; transform: none; }
+.drawer:not(.open) { pointer-events: none; }
+.drawer a { display: block; padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 17px; }
+.drawer a:last-child { border-bottom: 0; color: var(--clay-d); font-weight: 600; }
+
+/* ============================================================
+   BUTTONS
+   ============================================================ */
+.btn {
+  display: inline-flex; align-items: center; gap: 10px;
+  font: 500 15px var(--sans); padding: 14px 26px; border-radius: 999px;
+  border: 1.5px solid var(--clay); cursor: pointer;
+  transition: transform 0.3s var(--ease), background 0.3s, color 0.3s, box-shadow 0.3s;
+}
+.btn:hover { transform: translateY(-2px); }
+.btn:active { transform: scale(0.97); }
+.btn-primary { background: var(--clay); color: #fff; box-shadow: 0 10px 22px -12px rgba(176, 118, 86, 0.8); }
+.btn-primary:hover { background: var(--clay-d); box-shadow: 0 14px 26px -12px rgba(176, 118, 86, 0.9); }
+.btn-ghost { background: transparent; color: var(--clay-d); }
+.btn-ghost:hover { background: var(--clay-l); }
+.arrow { display: inline-block; transition: transform 0.35s var(--ease); }
+.btn:hover .arrow { transform: translateX(4px); }
+.btn-light { background: var(--cream); color: var(--clay-d); border-color: var(--cream); }
+.btn-light:hover { background: #fff; }
+
+/* ============================================================
+   HERO
+   ============================================================ */
+.hero { padding: 72px 0 64px; position: relative; overflow: hidden; }
+.hero-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 56px; align-items: center; }
+.hero h1 { font-size: clamp(46px, 6.2vw, 72px); letter-spacing: -0.01em; margin-top: 14px; }
+.mask { display: block; overflow: hidden; padding-bottom: 0.08em; }
+.mask > span { display: block; }
+.line-2 { color: var(--clay); font-style: italic; }
+.hero-sub { font-size: 18px; color: var(--muted); max-width: 36ch; margin-top: 22px; }
+.hero-cta { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 34px; }
+.hero-meta { display: flex; gap: 22px; margin-top: 34px; font-size: 14px; color: var(--eyebrow); flex-wrap: wrap; }
+.hero-meta b { color: var(--ink); font-weight: 600; }
+
+/* Notebook illustration */
+.stage { position: relative; height: 440px; }
+.notebook { position: absolute; inset: 20px 30px 20px 40px; }
+.back-sheet {
+  position: absolute; inset: 14px -14px -14px 14px;
+  background: #EFE4D6; border-radius: 12px;
+  box-shadow: 0 20px 40px -24px rgba(59, 48, 41, 0.35);
+}
+.front-sheet {
+  position: absolute; inset: 0;
+  background: var(--paper); border: 1px solid var(--clay-l); border-radius: 12px;
+  padding: 44px 36px 0;
+  box-shadow: 0 30px 50px -28px rgba(59, 48, 41, 0.4);
+}
+.margin-line {
+  position: absolute; top: 0; bottom: 0; left: 30px; width: 1px; background: #E8B9A1; opacity: 0.6;
+}
+.scribble-note {
+  position: absolute; left: 36px; top: 26px;
+  font-family: var(--hand); font-size: 30px; color: var(--clay-d); font-weight: 600;
+}
+.rule {
+  height: 2px; margin: 34px 0 0; background: #E4D3BE; border-radius: 2px;
+  transform-origin: left; transform: scaleX(0);
+}
+.rule.short { width: 46%; }
+.pen-mark {
+  position: absolute; width: 14px; height: 80px; border-radius: 7px;
+  background: linear-gradient(var(--clay), var(--clay-d));
+  transform: rotate(-30deg); top: 280px; left: 60px;
+  box-shadow: 0 6px 12px rgba(154, 97, 72, 0.3);
+  opacity: 0;
+}
+.chip {
+  position: absolute; font-size: 13px; font-weight: 500;
+  background: #fff; border: 1px solid var(--line); border-radius: 999px;
+  padding: 8px 16px; color: var(--muted);
+  box-shadow: 0 10px 20px -14px rgba(59, 48, 41, 0.35);
+}
+.chip.c1 { top: 8px; right: 0; }
+.chip.c2 { bottom: 40px; left: 0; }
+.chip.c3 { bottom: 0; right: 30px; }
+
+/* ============================================================
+   ENTRANCE (runs once body.ready is set by playEntrance)
+   ============================================================ */
+.ready .enter-eyebrow { animation: rise 0.8s var(--ease) 0.3s both; }
+.ready .mask > span { animation: maskUp 1s var(--ease) both; }
+.ready .mask-1 > span { animation-delay: 0.4s; }
+.ready .mask-2 > span { animation-delay: 0.52s; }
+.ready .enter-sub { animation: rise 0.9s var(--ease) 0.7s both; }
+.ready .enter-cta { animation: pop 0.6s var(--ease) both; }
+.ready .enter-cta:nth-of-type(1) { animation-delay: 0.85s; }
+.ready .enter-cta:nth-of-type(2) { animation-delay: 1s; }
+.ready .enter-meta { animation: rise 0.9s var(--ease) 1.1s both; }
+.ready .site-nav { animation: drop 0.7s var(--ease) 0.1s both; }
+.ready .notebook { animation: slideIn 1.1s var(--ease) 0.5s both; }
+.ready .sheet-float { animation: float 6s ease-in-out 2.4s infinite; }
+.ready .rule { animation: drawIn 0.7s var(--ease) both; }
+/* the sheet holds two divs before the rules, so the rules start at 3 */
+.ready .rule:nth-of-type(3) { animation-delay: 1.5s; }
+.ready .rule:nth-of-type(4) { animation-delay: 1.7s; }
+.ready .rule:nth-of-type(5) { animation-delay: 1.9s; }
+.ready .rule:nth-of-type(6) { animation-delay: 2.1s; }
+.ready .rule:nth-of-type(7) { animation-delay: 2.3s; }
+.ready .scribble-note { animation: fade 0.8s ease 2.5s both; }
+.ready .pen-mark { animation: penDraw 2.4s var(--ease) 1.4s both; }
+.ready .chip { animation: rise 0.8s var(--ease) both, bob 5s ease-in-out infinite; }
+.ready .chip.c1 { animation-delay: 2.6s, 3.4s; }
+.ready .chip.c2 { animation-delay: 2.8s, 3.6s; }
+.ready .chip.c3 { animation-delay: 3s, 3.8s; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+@keyframes drop { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: none; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes maskUp { from { transform: translateY(105%); } to { transform: none; } }
+@keyframes slideIn { from { opacity: 0; transform: translateX(70px) rotate(3deg); } to { opacity: 1; transform: none; } }
+@keyframes drawIn { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes penDraw {
+  0% { opacity: 0; transform: rotate(-30deg) translate(0, 0); }
+  15% { opacity: 1; }
+  100% { opacity: 1; transform: rotate(-30deg) translate(180px, -120px); }
+}
+
+/* ============================================================
+   TICKER
+   ============================================================ */
+.ticker {
+  border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  background: var(--cream-2); overflow: hidden;
+}
+.ticker-track { display: flex; width: max-content; animation: marquee 32s linear infinite; }
+.ticker-set { display: flex; align-items: center; gap: 48px; padding: 16px 48px 16px 0; }
+.ticker-set span { font-family: var(--serif); font-style: italic; font-size: 20px; color: var(--muted); white-space: nowrap; }
+.ticker-set span::after { content: "✦"; margin-left: 48px; color: var(--clay); font-style: normal; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+
+/* ============================================================
+   SECTIONS
+   ============================================================ */
+section { padding: 96px 0; }
+section[id] { scroll-margin-top: 84px; }
+.section-head {
+  display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap;
+  margin-bottom: 40px;
+}
+.section-head h2 { font-size: clamp(32px, 4vw, 44px); margin-top: 10px; }
+.text-link { color: var(--clay-d); font-weight: 500; font-size: 15px; }
+.text-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+/* ============================================================
+   CARD GRID
+   ============================================================ */
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; }
+.card {
+  display: flex; flex-direction: column;
+  background: #fff; border: 1px solid #EADBCB; border-radius: 14px; overflow: hidden;
+  position: relative;
+  transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease), border-color 0.35s;
+}
+.card-link { display: flex; flex-direction: column; height: 100%; }
+.card::before {
+  content: ""; position: absolute; top: 0; left: 0; height: 3px; width: 100%;
+  background: var(--clay); transform: scaleX(0); transform-origin: left;
+  transition: transform 0.5s var(--ease); z-index: 2;
+}
+.card:hover, .card:focus-within { transform: translateY(-4px); box-shadow: 0 22px 40px -26px rgba(59, 48, 41, 0.45); border-color: var(--clay-l); }
+.card:hover::before, .card:focus-within::before { transform: scaleX(1); }
+.card h3 { font-size: 21px; transition: color 0.3s; }
+.card:hover h3, .card:focus-within h3 { color: var(--clay-d); }
+.cover {
+  position: relative; height: 170px; overflow: hidden;
+  background: var(--a);
+}
+.cover::before {
+  content: ""; position: absolute; width: 64px; height: 64px; border-radius: 50%;
+  background: var(--b); left: 18%; top: 22%;
+  transition: transform 0.7s var(--ease);
+}
+.cover::after {
+  content: ""; position: absolute; width: 110px; height: 90px; border-radius: 12px;
+  background: var(--b); opacity: 0.6; right: 18%; top: 30%;
+  transition: transform 0.7s var(--ease);
+}
+.card:hover .cover::before { transform: translate(-6px, -4px); }
+.card:hover .cover::after { transform: translate(6px, 4px); }
+.wave {
+  position: absolute; left: -10%; bottom: 14px; width: 120%; height: 40px;
+  border-bottom: 2px solid var(--c, #DDBFA5); border-radius: 50%; opacity: 0.8;
+}
+.card-body { padding: 22px 24px 26px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.meta { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.avatar {
+  width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--clay-l); color: var(--clay-d); font-size: 10px; font-weight: 600;
+  flex: none;
+}
+.card p.hook { font-family: var(--serif); font-style: italic; color: var(--muted); font-size: 15px; }
+.read-more { margin-top: auto; padding-top: 10px; font-size: 14px; color: var(--clay-d); font-weight: 500; }
+.tag {
+  align-self: flex-start; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--clay); background: #FBF0E7; padding: 5px 10px; border-radius: 999px;
+}
+
+/* ============================================================
+   FEATURED ESSAY
+   ============================================================ */
+.featured { background: #fff; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.feature-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 64px; align-items: center; }
+.feature-cover {
+  position: relative; height: 420px; border-radius: 18px; overflow: hidden;
+  background: linear-gradient(160deg, #F4E7D8, #E7CDB3);
+  box-shadow: 0 30px 50px -30px rgba(59, 48, 41, 0.4);
+}
+.feature-cover .sun {
+  position: absolute; width: 180px; height: 180px; border-radius: 50%;
+  background: #F7D9B9; top: 18%; left: 22%;
+  animation: bob 8s ease-in-out infinite;
+}
+.feature-cover .hill {
+  position: absolute; bottom: -40px; left: -10%; width: 120%; height: 220px;
+  background: #D9B195; border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+}
+.feature-cover .hill.back { background: #E7C7A9; bottom: -70px; left: 20%; width: 100%; }
+.feature-copy h2 { font-size: clamp(34px, 4vw, 48px); margin: 12px 0 18px; }
+.feature-copy p { color: var(--muted); font-size: 17px; margin-bottom: 14px; }
+.feature-copy .drop::first-letter {
+  font-family: var(--serif); float: left; font-size: 64px; line-height: 0.9;
+  padding: 6px 12px 0 0; color: var(--clay);
+}
+.byline { display: flex; align-items: center; gap: 12px; margin: 26px 0 30px; font-size: 14px; color: var(--muted); }
+.byline .avatar { width: 40px; height: 40px; font-size: 13px; }
+.byline b { color: var(--ink); font-weight: 600; }
+
+/* ============================================================
+   HOW IT WORKS
+   ============================================================ */
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; }
+.step {
+  padding: 36px 30px; border-radius: 16px; background: var(--cream-2); border: 1px solid var(--line);
+  transition: transform 0.4s var(--ease), background 0.4s;
+}
+.step:hover { transform: translateY(-4px); background: #F9EFE4; }
+.step-num { font-family: var(--serif); font-size: 56px; color: var(--clay); line-height: 1; font-style: italic; }
+.step h3 { font-size: 24px; margin: 18px 0 10px; }
+.step p { color: var(--muted); font-size: 15px; }
+.principles { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 44px; justify-content: center; }
+.principles span {
+  font-size: 14px; color: var(--muted); padding: 10px 18px; border: 1px solid var(--line);
+  border-radius: 999px; background: #fff;
+}
+
+/* ============================================================
+   CTA
+   ============================================================ */
+.cta-section { padding-top: 0; }
+.cta {
+  background: var(--clay); color: var(--cream); text-align: center;
+  border-radius: 28px; padding: 80px 32px; position: relative; overflow: hidden;
+}
+.cta::before, .cta::after {
+  content: ""; position: absolute; border-radius: 50%; background: rgba(255, 255, 255, 0.08);
+}
+.cta::before { width: 320px; height: 320px; top: -140px; left: -100px; }
+.cta::after { width: 260px; height: 260px; bottom: -120px; right: -80px; }
+.cta h2 { font-size: clamp(36px, 5vw, 56px); color: #fff; position: relative; }
+.cta p { color: #F5E4D6; font-size: 18px; margin: 16px auto 34px; max-width: 46ch; position: relative; }
+.cta .btn { position: relative; }
+
+/* ============================================================
+   FOOTER
+   ============================================================ */
+footer { border-top: 1px solid var(--line); padding: 56px 0 40px; margin-top: 96px; }
+.foot-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 40px; }
+.foot-grid h4 { font: 600 12px var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--eyebrow); margin: 0 0 14px; }
+.foot-grid a { display: block; color: var(--muted); font-size: 15px; padding: 4px 0; width: fit-content; }
+.foot-grid a:hover { color: var(--clay-d); }
+.replay { background: none; border: 0; padding: 4px 0; font: inherit; color: var(--clay-d); cursor: pointer; }
+.replay:hover { text-decoration: underline; text-underline-offset: 3px; }
+.foot-note { margin-top: 40px; font-size: 13px; color: var(--eyebrow); }
+
+/* ============================================================
+   REVEAL ON SCROLL
+   ============================================================ */
+.reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.8s var(--ease), transform 0.8s var(--ease); transition-delay: var(--d, 0ms); }
+.reveal.in { opacity: 1; transform: none; }
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 1024px) {
+  .grid { grid-template-columns: repeat(2, 1fr); }
+  .steps { grid-template-columns: 1fr; }
+  .foot-grid { grid-template-columns: 1fr 1fr; }
+  section { padding: 80px 0; }
+}
+@media (max-width: 900px) {
+  .hero-grid, .feature-grid { grid-template-columns: 1fr; gap: 40px; }
+  .stage { height: 380px; max-width: 520px; margin: 0 auto; width: 100%; }
+  .feature-cover { height: 300px; }
+  .feature-grid .feature-cover { order: 2; }
+}
+@media (max-width: 768px) {
+  .nav-links .nav-link { display: none; }
+  .nav-links { margin-left: auto; margin-right: 6px; }
+  .burger { display: block; }
+  .drawer { display: block; }
+  .hero h1 { font-size: clamp(38px, 8.6vw, 56px); }
+  section { padding: 64px 0; }
+  footer { margin-top: 64px; }
+}
+@media (max-width: 560px) {
+  .grid { grid-template-columns: 1fr; }
+  .stage { height: 340px; }
+  .chip.c2 { display: none; }
+  .foot-grid { grid-template-columns: 1fr; gap: 28px; }
+  .hero { padding: 48px 0 48px; }
+  .hero-sub { font-size: 17px; }
+  .cta { padding: 60px 22px; border-radius: 22px; }
+  .btn { padding: 13px 22px; }
+  .section-head { margin-bottom: 30px; }
+}
+
+/* ============================================================
+   REDUCED MOTION
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .loader { display: none !important; }
+  .reveal { opacity: 1; transform: none; }
+  .rule { transform: none; }
+  .scribbl-word { clip-path: none; }
+  .pen { display: none; }
+  .chip, .pen-mark { opacity: 1; }
+}
+</style>
+</head>
+<body class="loading">
+
+<!-- ============================================================
+     LOADER
+     ============================================================ -->
+<div class="loader" id="loader" aria-hidden="true">
+  <div class="loader-inner">
+    <div class="paper" id="paper">
+      <div class="scribbl-track">
+        <span class="scribbl-word">scribbl</span>
+        <span class="pen"></span>
+      </div>
+    </div>
+    <div class="loader-meta">
+      <div class="loader-bar"><i id="loaderFill"></i></div>
+      <div class="loader-label" id="loaderLabel">writing your page 0%</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     NAV
+     ============================================================ -->
+<header class="site-nav" id="siteNav">
+  <div class="wrap nav-inner">
+    <a href="/" class="logo" aria-label="scribbl home">scrib<span>bl</span></a>
+    <nav class="nav-links" aria-label="Primary">
+      <a class="nav-link" href="#read">Read</a>
+      <a class="nav-link" href="#write">Write</a>
+      <a class="nav-link" href="/login">Log in</a>
+      <a class="btn-join" href="/signup">Join</a>
+    </nav>
+    <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="drawer">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+  <div class="drawer" id="drawer">
+    <a href="#read">Read</a>
+    <a href="#write">Write</a>
+    <a href="/login">Log in</a>
+    <a href="/signup">Join</a>
+  </div>
+</header>
+
+<main>
+
+<!-- ============================================================
+     HERO
+     ============================================================ -->
+<section class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="eyebrow enter-eyebrow">A journal, online</p>
+      <h1>
+        <span class="mask mask-1"><span>Write slowly.</span></span>
+        <span class="mask mask-2 line-2"><span>Read with care.</span></span>
+      </h1>
+      <p class="hero-sub enter-sub">scribbl is a quiet home for long-form writing. Fewer posts, more thought. Read what others have written, and share your own when you're ready.</p>
+      <div class="hero-cta">
+        <a href="#read" class="btn btn-primary enter-cta">Read the latest <span class="arrow" aria-hidden="true">→</span></a>
+        <a href="#write" class="btn btn-ghost enter-cta">Start writing</a>
+      </div>
+      <div class="hero-meta enter-meta">
+        <span><b>No likes</b>, no ads</span>
+        <span><b>Long-form</b> only</span>
+        <span><b>Slow</b> by design</span>
+      </div>
+    </div>
+
+    <div class="stage" aria-hidden="true">
+      <div class="notebook">
+        <div class="back-sheet"></div>
+        <div class="front-sheet sheet-float">
+          <div class="margin-line"></div>
+          <div class="scribble-note">scribbl</div>
+          <div class="rule"></div>
+          <div class="rule"></div>
+          <div class="rule short"></div>
+          <div class="rule"></div>
+          <div class="rule"></div>
+        </div>
+        <div class="pen-mark"></div>
+      </div>
+      <span class="chip c1">Essays · 7 min</span>
+      <span class="chip c2">Travel · 5 min</span>
+      <span class="chip c3">Tech · 9 min</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     TICKER
+     ============================================================ -->
+<div class="ticker" aria-hidden="true">
+  <div class="ticker-track">
+    <div class="ticker-set">
+      <span>Essays</span><span>Travel notes</span><span>Field notes</span><span>Slow mornings</span><span>Small tools</span><span>Poetry</span><span>Long train rides</span>
+    </div>
+    <div class="ticker-set">
+      <span>Essays</span><span>Travel notes</span><span>Field notes</span><span>Slow mornings</span><span>Small tools</span><span>Poetry</span><span>Long train rides</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     LATEST FROM THE COMMUNITY
+     ============================================================ -->
+<section id="read">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div>
+        <p class="eyebrow">From the pages</p>
+        <h2>Latest from the community</h2>
+      </div>
+      <a href="/" class="text-link">See all notes →</a>
+    </div>
+
+    <div class="grid">
+      <article class="card reveal" style="--d:0ms">
+        <a class="card-link" href="/read/in-praise-of-slow-mornings">
+          <div class="cover" style="--a:#F1E6D9;--b:#E3CFBA;"><span class="wave"></span></div>
+          <div class="card-body">
+            <span class="tag">Essays</span>
+            <div class="meta"><span class="avatar">MS</span> Mira Sol <span>·</span> 7 min read</div>
+            <h3>In Praise of Slow Mornings</h3>
+            <p class="hook">"I expected the quiet to feel empty. It filled up instead."</p>
+            <span class="read-more">Read the note →</span>
+          </div>
+        </a>
+      </article>
+
+      <article class="card reveal" style="--d:120ms">
+        <a class="card-link" href="/read/a-slow-train-to-the-coast">
+          <div class="cover" style="--a:#E9D8C3;--b:#CDB59B;"><span class="wave" style="--c:#BFA488"></span></div>
+          <div class="card-body">
+            <span class="tag">Travel</span>
+            <div class="meta"><span class="avatar">JR</span> Jonas Reed <span>·</span> 5 min read</div>
+            <h3>A Slow Train to the Coast</h3>
+            <p class="hook">"Six hours of windows, tea, and strangers who became friends."</p>
+            <span class="read-more">Read the note →</span>
+          </div>
+        </a>
+      </article>
+
+      <article class="card reveal" style="--d:240ms">
+        <a class="card-link" href="/read/notes-on-small-tools">
+          <div class="cover" style="--a:#F4EBE0;--b:#E6D2BE;"><span class="wave" style="--c:#D7B9A0"></span></div>
+          <div class="card-body">
+            <span class="tag">Tech</span>
+            <div class="meta"><span class="avatar">PN</span> Priya Nair <span>·</span> 9 min read</div>
+            <h3>Notes on Small Tools</h3>
+            <p class="hook">"The best tool is the one you can explain in one sentence."</p>
+            <span class="read-more">Read the note →</span>
+          </div>
+        </a>
+      </article>
+
+      <article class="card reveal" style="--d:0ms">
+        <a class="card-link" href="/read">
+          <div class="cover" style="--a:#EFE3D3;--b:#D9BFA4;"><span class="wave"></span></div>
+          <div class="card-body">
+            <span class="tag">Travel</span>
+            <div class="meta"><span class="avatar">AM</span> Arjun Mehta <span>·</span> 5 min read</div>
+            <h3>Three Days Without a Plan</h3>
+            <p class="hook">"I kept waiting to feel lost. Instead I started to notice things."</p>
+            <span class="read-more">Read the note →</span>
+          </div>
+        </a>
+      </article>
+
+      <article class="card reveal" style="--d:120ms">
+        <a class="card-link" href="/read">
+          <div class="cover" style="--a:#F3E8DC;--b:#DCC3A8;"><span class="wave" style="--c:#C9A88E"></span></div>
+          <div class="card-body">
+            <span class="tag">Tech</span>
+            <div class="meta"><span class="avatar">KS</span> Kavya Subramanian <span>·</span> 9 min read</div>
+            <h3>Why I Stopped Chasing Frameworks</h3>
+            <p class="hook">"Every new tool promised to save me time. Mostly it asked for more."</p>
+            <span class="read-more">Read the note →</span>
+          </div>
+        </a>
+      </article>
+
+      <article class="card reveal" style="--d:240ms">
+        <a class="card-link" href="/read">
+          <div class="cover" style="--a:#F2E6D6;--b:#E0C7AE;"><span class="wave" style="--c:#CDB095"></span></div>
+          <div class="card-body">
+            <span class="tag">Food</span>
+            <div class="meta"><span class="avatar">LD</span> Lena Das <span>·</span> 4 min read</div>
+            <h3>Letters From a Small Kitchen</h3>
+            <p class="hook">"Bread needs patience more than it needs a recipe."</p>
+            <span class="read-more">Read the note →</span>
+          </div>
+        </a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     FEATURED ESSAY
+     ============================================================ -->
+<section class="featured">
+  <div class="wrap feature-grid">
+    <div class="feature-cover reveal" aria-hidden="true">
+      <div class="sun"></div>
+      <div class="hill back"></div>
+      <div class="hill"></div>
+    </div>
+    <div class="feature-copy reveal" style="--d:150ms">
+      <p class="eyebrow">Editor's pick · Essays</p>
+      <h2>What a slow morning taught me</h2>
+      <p class="drop">There is a kind of morning that asks nothing of you. The light is still low, the street is quiet, and the phone has not yet learned your name.</p>
+      <p>Most of us spend that hour on things we will not remember by lunch. This piece is about trying the opposite, one cup of tea and one unhurried page at a time.</p>
+      <div class="byline">
+        <span class="avatar">MS</span>
+        <div><b>Mira Sol</b><br>February 26, 2026 · 7 min read</div>
+      </div>
+      <a href="/read/in-praise-of-slow-mornings" class="btn btn-primary">Read the essay <span class="arrow" aria-hidden="true">→</span></a>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     HOW IT WORKS
+     ============================================================ -->
+<section id="write">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div>
+        <p class="eyebrow">How scribbl works</p>
+        <h2>Write it, sit with it, share it</h2>
+      </div>
+    </div>
+    <div class="steps">
+      <div class="step reveal" style="--d:0ms">
+        <div class="step-num">01</div>
+        <h3>Write without pressure</h3>
+        <p>A plain editor with headings, quotes, and images. No word-count goals, no streaks, no ticking counters.</p>
+      </div>
+      <div class="step reveal" style="--d:120ms">
+        <div class="step-num">02</div>
+        <h3>Sit with it</h3>
+        <p>Drafts stay private until you're ready. Come back tomorrow, read it aloud, and edit it slowly.</p>
+      </div>
+      <div class="step reveal" style="--d:240ms">
+        <div class="step-num">03</div>
+        <h3>Share when it's ready</h3>
+        <p>Publish to the community and let readers respond with a note in the margin, not a number.</p>
+      </div>
+    </div>
+    <div class="principles reveal">
+      <span>No likes</span><span>No ads</span><span>No algorithmic feed</span><span>Readable on any screen</span><span>Your words, your export</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     CTA
+     ============================================================ -->
+<section class="cta-section">
+  <div class="wrap">
+    <div class="cta reveal">
+      <h2>Your next note starts with one line.</h2>
+      <p>Join scribbl, write slowly, and read the people who do the same.</p>
+      <a href="/signup" class="btn btn-light">Start writing <span class="arrow" aria-hidden="true">→</span></a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ============================================================
+     FOOTER
+     ============================================================ -->
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a href="/" class="logo" aria-label="scribbl home">scrib<span>bl</span></a>
+        <p style="color: var(--muted); font-size: 15px; margin-top: 12px; max-width: 30ch;">A quiet home for long-form writing.</p>
+      </div>
+      <div>
+        <h4>Read</h4>
+        <a href="/">Latest</a><a href="/">Essays</a><a href="/">Travel</a><a href="/">Tech</a>
+      </div>
+      <div>
+        <h4>Write</h4>
+        <a href="/write">Start a note</a><a href="/write">Drafts</a><a href="/">Guidelines</a>
+      </div>
+      <div>
+        <h4>About</h4>
+        <a href="/">Our values</a><a href="/">Contact</a><a href="/">Privacy</a>
+        <button class="replay" id="replayLoader" type="button">Replay loader</button>
+      </div>
+    </div>
+    <p class="foot-note">© 2026 scribbl. Made slowly.</p>
+  </div>
+</footer>
+
+<script>
+/* ============================================================
+   scribbl landing page script
+   - runs the loader, then calls playEntrance()
+   - nav scroll state, mobile drawer, scroll reveals
+   ============================================================ */
+(function () {
+  'use strict';
+
+  var loader = document.getElementById('loader');
+  var paper = document.getElementById('paper');
+  var fill = document.getElementById('loaderFill');
+  var label = document.getElementById('loaderLabel');
+  var nav = document.getElementById('siteNav');
+  var burger = document.getElementById('burger');
+  var drawer = document.getElementById('drawer');
+
+  // Timings for the loader, in ms. Edit these to retune the sequence.
+  var TIMING = {
+    wipeStart: 500,   // when the pen starts writing
+    wipeLength: 2000, // how long the wipe takes
+    play: 600,        // after the paper starts to leave
+    remove: 1100      // when the loader is taken out of the page
+  };
+
+  var word = document.querySelector('.scribbl-word');
+  var pen = document.querySelector('.pen');
+
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var timers = [];
+  var runToken = 0;       // stops a previous progress loop when the loader replays
+  var fallbackTimer = null;
+
+  function later(fn, ms) {
+    timers.push(window.setTimeout(fn, ms));
+  }
+
+  function clearTimers() {
+    timers.forEach(clearTimeout);
+    timers = [];
+  }
+
+  /* ---- Global entrance function ---------------------------- */
+  function playEntrance() {
+    document.body.classList.add('ready');
+    document.dispatchEvent(new CustomEvent('loaderDone'));
+  }
+  window.playEntrance = playEntrance;
+
+  /* ---- Animations ------------------------------------------
+     A page restored from the back/forward cache, or a second run on the same
+     page, would keep the CSS animations at their finished state. Cancelling
+     them and forcing a reflow starts them from the beginning again. */
+  function restartAnimation(el) {
+    if (!el) return;
+    var previous = el.style.animation;
+    el.style.animation = 'none';
+    void el.offsetWidth;
+    el.style.animation = previous;
+  }
+
+  function resetStage() {
+    clearTimers();
+    runToken += 1;
+    if (fallbackTimer) { clearTimeout(fallbackTimer); fallbackTimer = null; }
+
+    // The page always starts in the loading state, hidden behind the loader.
+    document.body.classList.add('loading');
+    document.body.classList.remove('ready');
+
+    loader.className = 'loader';
+    loader.style.display = '';
+    fill.style.width = '0%';
+    label.textContent = 'writing your page 0%';
+
+    // Drop every animation that may have finished on an earlier run.
+    try {
+      if (loader.getAnimations) {
+        loader.getAnimations({ subtree: true }).forEach(function (animation) {
+          try { animation.cancel(); } catch (e) { /* ignore */ }
+        });
+      }
+    } catch (e) { /* older browsers */ }
+
+    restartAnimation(paper);
+    restartAnimation(word);
+    restartAnimation(pen);
+
+    void loader.offsetWidth;   // reflow so the styles above take effect
+    void document.body.offsetWidth; // reflow so the hero entrance can replay
+  }
+
+  function runProgress() {
+    var token = runToken;
+    var start = window.performance.now();
+    function step(now) {
+      if (token !== runToken) return;
+      var elapsed = now - start - TIMING.wipeStart;
+      var p = Math.max(0, Math.min(1, elapsed / TIMING.wipeLength));
+      var pct = Math.round(p * 100);
+      fill.style.width = pct + '%';
+      label.textContent = 'writing your page ' + pct + '%';
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  function finishLoader() {
+    clearTimers();
+    if (fallbackTimer) { clearTimeout(fallbackTimer); fallbackTimer = null; }
+    loader.style.display = 'none';
+    document.body.classList.remove('loading');
+    onScroll();
+  }
+
+  function runLoader() {
+    resetStage();
+
+    if (reduced.matches) {
+      loader.style.display = 'none';
+      document.body.classList.remove('loading');
+      playEntrance();
+      return;
+    }
+
+    runProgress();
+
+    // Safety net: if an animation or script fails, 4 seconds is enough.
+    fallbackTimer = window.setTimeout(function () {
+      fallbackTimer = null;
+      if (document.body.classList.contains('loading')) {
+        playEntrance();
+        finishLoader();
+      }
+    }, 4000);
+
+    // After the word is written, the paper lifts or crushes away.
+    later(function () {
+      var mode = Math.random() < 0.5 ? 'lift' : 'crush';
+      loader.classList.add(mode);
+      paper.classList.add(mode);
+    }, TIMING.wipeStart + TIMING.wipeLength);
+
+    // The page fades in while the paper leaves.
+    later(playEntrance, TIMING.wipeStart + TIMING.wipeLength + TIMING.play);
+
+    later(finishLoader, TIMING.wipeStart + TIMING.wipeLength + TIMING.remove);
+  }
+
+  /* ---- Nav shadow on scroll -------------------------------- */
+  function onScroll() {
+    nav.classList.toggle('scrolled', window.scrollY > 10);
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  /* ---- Mobile drawer --------------------------------------- */
+  function setDrawer(open) {
+    drawer.classList.toggle('open', open);
+    burger.setAttribute('aria-expanded', open ? 'true' : 'false');
+    burger.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  }
+  burger.addEventListener('click', function () {
+    setDrawer(!drawer.classList.contains('open'));
+  });
+  drawer.addEventListener('click', function (event) {
+    if (event.target.closest('a')) setDrawer(false);
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && drawer.classList.contains('open')) {
+      setDrawer(false);
+      burger.focus();
+    }
+  });
+  window.addEventListener('resize', function () {
+    if (window.innerWidth > 768) setDrawer(false);
+  });
+
+  /* ---- Reveal on scroll ------------------------------------ */
+  var items = document.querySelectorAll('.reveal');
+
+  if (!('IntersectionObserver' in window) || reduced.matches) {
+    items.forEach(function (el) { el.classList.add('in'); });
+  } else {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+
+    items.forEach(function (el) { io.observe(el); });
+  }
+
+  /* ---- Replay (no stored state: it always plays) ------------ */
+  document.getElementById('replayLoader').addEventListener('click', function () {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    runLoader();
+  });
+
+  /* ---- Back/forward cache ----------------------------------
+     A page restored from the cache keeps its finished state.
+     Put it back to the start and play the loader again. */
+  window.addEventListener('pageshow', function (event) {
+    if (event.persisted) {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      runLoader();
+    }
+  });
+
+  /* ---- Start ----------------------------------------------- */
+  runLoader();
+})();
+</script>
+</body>
+</html>

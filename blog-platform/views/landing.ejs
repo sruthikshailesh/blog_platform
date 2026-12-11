@@ -1,0 +1,41 @@
+<%- include('partials/head', { title: 'Write slowly. Read with care.' }) %>
+
+<section class="hero wrap">
+  <p class="eyebrow">A journal, online</p>
+  <h1 class="hero-title">Write slowly.<br /><span>Read with care.</span></h1>
+  <p class="lede">scribbl is a quiet home for long-form writing. Fewer posts, more thought.</p>
+  <div class="hero-actions">
+    <a class="btn" href="/read">Read the latest</a>
+    <a class="btn btn-secondary" href="<%= currentUser ? '/write' : '/signup' %>">Start writing</a>
+  </div>
+</section>
+
+<section class="section wrap" aria-labelledby="latest-title">
+  <div class="section-head">
+    <h2 class="section-title" id="latest-title">Latest from the community</h2>
+    <a class="section-link" href="/read">See all <%= postCount %> notes</a>
+  </div>
+
+  <div class="card-grid">
+    <% latest.forEach((post) => { %>
+      <%- include('partials/card', { post, liked }) %>
+    <% }) %>
+  </div>
+
+  <% if (!latest.length) { %>
+    <p class="empty-note">No notes yet. <a href="/write">Write the first one</a>.</p>
+  <% } %>
+</section>
+
+<section class="section wrap" aria-labelledby="how-title">
+  <div class="section-head">
+    <h2 class="section-title" id="how-title">How it works</h2>
+  </div>
+  <div class="steps">
+    <div class="step"><p class="step-number">01</p><h3>Read</h3><p>Find one good piece and give it your full attention.</p></div>
+    <div class="step"><p class="step-number">02</p><h3>Write</h3><p>Put your own thoughts down slowly, with room to breathe.</p></div>
+    <div class="step"><p class="step-number">03</p><h3>Share</h3><p>Publish when you are ready, and let readers answer.</p></div>
+  </div>
+</section>
+
+<%- include('partials/foot') %>

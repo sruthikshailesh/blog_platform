@@ -1,0 +1,294 @@
+/* ============================================================
+   desk.css — the pull-down "Your desk" glass panel.
+   Uses the landing tokens: cream, paper, line, ink, muted, clay.
+   ============================================================ */
+
+/* ---------- Trigger ---------- */
+.desk-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font: 500 0.95rem 'Inter', system-ui, sans-serif;
+  color: var(--text-2, #6B5D52);
+  background: rgba(255, 253, 248, 0.6);
+  border: 0.5px solid rgba(230, 217, 200, 0.9);
+  border-radius: 999px;
+  padding: 6px 14px;
+  cursor: pointer;
+  transition: color 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+              background 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.desk-trigger:hover {
+  color: #3B3029;
+  border-color: #B07656;
+  background: #FFFDF8;
+}
+.desk-trigger-icon { font-size: 0.95rem; line-height: 1; }
+
+/* The landing page keeps its own nav look. */
+.site-nav .desk-trigger { margin: 0 4px; }
+
+/* ---------- Panel ---------- */
+.desk-panel {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 90;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.desk-panel[hidden] { display: none; }
+
+.desk-sheet {
+  width: 100%;
+  height: 60vh;
+  display: flex;
+  flex-direction: column;
+  background: rgba(255, 253, 248, 0.5);
+  -webkit-backdrop-filter: blur(20px) saturate(1.1);
+  backdrop-filter: blur(20px) saturate(1.1);
+  border: 0.5px solid rgba(230, 217, 200, 0.9);
+  border-top: 0;
+  border-radius: 0 0 24px 24px;
+  box-shadow: 0 24px 48px -36px rgba(59, 48, 41, 0.38);
+  padding: 22px clamp(16px, 4vw, 40px) 12px;
+  overflow: hidden;
+  transform: translateY(-100%);
+  opacity: 0;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: auto;
+  will-change: transform;
+}
+.desk-panel.is-open .desk-sheet {
+  transform: translateY(0);
+  opacity: 1;
+}
+.desk-panel.is-closing .desk-sheet {
+  transform: translateY(-100%);
+  opacity: 0;
+  transition-duration: 0.4s, 0.3s;
+}
+
+/* ---------- Head ---------- */
+.desk-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(230, 217, 200, 0.7);
+  flex: none;
+}
+.desk-title {
+  font-family: 'Lora', Georgia, serif;
+  font-weight: 600;
+  font-size: clamp(1.2rem, 2vw, 1.5rem);
+  color: #3B3029;
+  margin: 0;
+}
+.desk-close {
+  font: 500 0.8rem 'Inter', system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #6B5D52;
+  background: transparent;
+  border: 0.5px solid rgba(230, 217, 200, 0.9);
+  border-radius: 999px;
+  padding: 7px 14px;
+  cursor: pointer;
+  transition: color 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.desk-close:hover { color: #9A6148; border-color: #B07656; }
+
+/* ---------- Grid of cards ---------- */
+.desk-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  padding: 16px 0 10px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  scrollbar-width: thin;
+}
+.desk-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  background: rgba(255, 253, 248, 0.7);
+  border: 0.5px solid #E6D9C8;
+  border-radius: 14px;
+  padding: 14px;
+  min-height: 0;
+}
+.desk-card[data-desk-card="following"] { grid-column: span 3; }
+
+.desk-eyebrow {
+  margin: 0;
+  font: 500 0.68rem 'Inter', system-ui, sans-serif;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #7A6552;
+}
+.desk-card-title {
+  margin: 0;
+  font-family: 'Lora', Georgia, serif;
+  font-weight: 600;
+  font-size: 1.05rem;
+  line-height: 1.3;
+  color: #3B3029;
+  overflow-wrap: anywhere;
+}
+.desk-card-title a { color: inherit; text-decoration: none; }
+.desk-card-title a:hover { color: #9A6148; }
+
+.desk-meta {
+  margin: 0;
+  font: 400 0.85rem/1.45 'Inter', system-ui, sans-serif;
+  color: #5C4F45;
+}
+.desk-quiet {
+  margin: 0;
+  font: 400 0.78rem 'Inter', system-ui, sans-serif;
+  color: #7A6552;
+}
+
+.desk-progress {
+  width: 100%;
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(234, 219, 203, 0.9);
+  overflow: hidden;
+}
+.desk-progress span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: #B07656;
+  border-radius: 4px;
+  transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.desk-link {
+  margin-top: auto;
+  font: 500 0.85rem 'Inter', system-ui, sans-serif;
+  color: #9A6148;
+  text-decoration: none;
+  display: inline-block;
+  padding-top: 4px;
+}
+.desk-link:hover { color: #7C4A34; text-decoration: underline; text-underline-offset: 3px; }
+
+.desk-week {
+  font-size: clamp(1.8rem, 3.4vw, 2.4rem);
+  font-variant-numeric: tabular-nums;
+}
+.desk-week-unit {
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7A6552;
+}
+
+.desk-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+.desk-list a {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+  text-decoration: none;
+}
+.desk-list .desk-note-title {
+  font: 500 0.92rem 'Inter', system-ui, sans-serif;
+  color: #3B3029;
+}
+.desk-list .desk-note-by {
+  font: 400 0.8rem 'Inter', system-ui, sans-serif;
+  color: #6B5D52;
+}
+.desk-list a:hover .desk-note-title { color: #9A6148; }
+
+/* ---------- Footer + handle ---------- */
+.desk-foot {
+  display: flex;
+  gap: 20px;
+  padding: 10px 2px 6px;
+  border-top: 1px solid rgba(230, 217, 200, 0.7);
+  flex: none;
+}
+.desk-foot a {
+  font: 400 13px 'Inter', system-ui, sans-serif;
+  color: #5C4F45;
+  text-decoration: none;
+}
+.desk-foot a:hover { color: #9A6148; }
+
+.desk-handle {
+  align-self: center;
+  margin: 4px 0 2px;
+  width: 64px;
+  height: 22px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  flex: none;
+  touch-action: none;
+}
+.desk-handle span {
+  display: block;
+  width: 48px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(140, 122, 107, 0.55);
+  transition: background 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.desk-handle:hover span { background: #9A6148; }
+
+/* ---------- Focus ---------- */
+.desk-panel a:focus-visible,
+.desk-panel button:focus-visible,
+.desk-trigger:focus-visible {
+  outline: 2px solid #B07656;
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1024px) {
+  .desk-sheet { height: min(78vh, 640px); }
+  .desk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .desk-card[data-desk-card="following"] { grid-column: span 2; }
+}
+@media (max-width: 768px) {
+  .desk-trigger-text { display: none; }
+  .desk-trigger { padding: 7px 10px; }
+  .desk-sheet { height: 100dvh; border-radius: 0; padding-top: 18px; }
+  .desk-grid { grid-template-columns: 1fr; }
+  .desk-card[data-desk-card="following"] { grid-column: span 1; }
+}
+@media (max-width: 560px) {
+  .desk-sheet { padding-left: 16px; padding-right: 16px; }
+}
+
+/* ---------- Reduced motion: fade only ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .desk-sheet { transform: none; transition: opacity 0.2s linear; }
+  .desk-panel.is-open .desk-sheet { transform: none; }
+  .desk-panel.is-closing .desk-sheet { transform: none; transition: opacity 0.2s linear; }
+  .desk-progress span { transition: none; }
+}

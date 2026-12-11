@@ -1,0 +1,77 @@
+<%- include('partials/head', { title }) %>
+<%- include('partials/nav') %>
+
+<main class="page-main">
+  <div class="wrap">
+    <div class="page-head">
+      <p class="eyebrow">From the pages</p>
+      <h1><%= activeCategory ? activeCategory : 'Latest from the community' %></h1>
+      <p class="lede">
+        <%= total %> <%= total === 1 ? 'note' : 'notes' %>, newest first. No algorithm, no ranking.
+      </p>
+    </div>
+
+    <nav class="filters" aria-label="Filter by category">
+      <a class="chip-link <%= activeCategory ? '' : 'active' %>" href="/read">All</a>
+      <% categories.forEach(function (row) { %>
+        <a class="chip-link <%= activeCategory === row.category ? 'active' : '' %>"
+           href="/read?category=<%= encodeURIComponent(row.category) %>">
+          <%= row.category %> <span class="count"><%= row.n %></span>
+        </a>
+      <% }); %>
+    </nav>
+
+    <% if (!posts.length) { %>
+      <div class="empty">
+        <h2>The shelf is quiet</h2>
+        <p><%= activeCategory ? 'No notes in this category yet. Try another shelf.' : 'No notes have been published yet. Be the first to leave one here.' %></p>
+        <a class="btn btn-primary" href="/write">Start writing <span class="arrow" aria-hidden="true">→</span></a>
+      </div>
+    <% } else { %>
+      <div class="grid feed-grid">
+        <% posts.forEach(function (post) { %>
+          <article class="card">
+            <a class="card-link" href="/p/<%= post.slug %>">
+              <div class="cover" style="<%= coverStyle(post.category) %>">
+                <% if (post.cover_path) { %>
+                  <img class="card-cover-img" src="<%= post.cover_path %>" alt="">
+                <% } else { %>
+                  <span class="wave"></span>
+                <% } %>
+              </div>
+              <div class="card-body">
+                <span class="tag"><%= post.category %></span>
+                <div class="meta">
+                  <span class="avatar"><%= initials(post.author_name) %></span>
+                  <span><%= post.author_name %></span><span>·</span><span><%= formatDate(post.published_at) %></span>
+                </div>
+                <h3><%= post.title %></h3>
+                <p class="card-excerpt"><%= post.excerpt %></p>
+                <span class="read-more"><%= post.read_minutes %> min read →</span>
+              </div>
+            </a>
+          </article>
+        <% }); %>
+      </div>
+
+      <div class="pager">
+        <% if (page > 1) { %>
+          <a class="btn btn-ghost" href="/read?<%= activeCategory ? 'category=' + encodeURIComponent(activeCategory) + '&' : '' %>page=<%= page - 1 %>">Newer notes</a>
+        <% } %>
+        <% if (hasMore) { %>
+          <button class="btn btn-primary" id="loadMore" type="button"
+                  data-next="<%= page + 1 %>"
+                  data-category="<%= activeCategory || '' %>">
+            Load more <span class="arrow" aria-hidden="true">→</span>
+          </button>
+        <% } %>
+      </div>
+      <noscript><p class="small muted" style="text-align:center;margin-top:18px;">
+        <a href="/read?page=<%= page + 1 %><%= activeCategory ? '&category=' + encodeURIComponent(activeCategory) : '' %>">Next page of notes</a>
+      </p></noscript>
+    <% } %>
+  </div>
+</main>
+
+<%- include('partials/app-foot') %>
+<script src="/assets/read.js" defer></script>

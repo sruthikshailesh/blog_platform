@@ -1,0 +1,42 @@
+<header class="site-nav" id="siteNav">
+  <div class="wrap nav-inner">
+    <a href="/" class="logo" aria-label="scribbl home">scrib<span>bl</span></a>
+    <nav class="nav-links" aria-label="Primary">
+      <a class="nav-link" href="/read">Read</a>
+      <a class="nav-link" href="/write">Write</a>
+      <% if (currentUser) { %>
+        <a class="nav-link" href="/drafts">Your notes</a>
+        <a class="nav-link" href="/settings">Settings</a>
+        <div class="nav-user">
+          <a class="avatar" href="/u/<%= currentUser.username %>" aria-label="Your profile"><%= initials(currentUser.name) %></a>
+          <form method="post" action="/api/auth/logout">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button type="submit" class="link-button">Sign out</button>
+          </form>
+        </div>
+      <% } else { %>
+        <a class="nav-link" href="/signin">Log in</a>
+        <a class="btn-join" href="/join">Join</a>
+      <% } %>
+    </nav>
+    <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="drawer">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+  <div class="drawer" id="drawer">
+    <a href="/read">Read</a>
+    <a href="/write">Write</a>
+    <% if (currentUser) { %>
+      <a href="/drafts">Your notes</a>
+      <a href="/settings">Settings</a>
+      <a href="/u/<%= currentUser.username %>">Your profile</a>
+      <form method="post" action="/api/auth/logout">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button type="submit" class="link-button">Sign out</button>
+      </form>
+    <% } else { %>
+      <a href="/signin">Log in</a>
+      <a href="/join">Join</a>
+    <% } %>
+  </div>
+</header>
