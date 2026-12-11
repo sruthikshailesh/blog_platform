@@ -2,6 +2,7 @@
  * src/services/users.js
  * Accounts: lookup, create, edit, password change, delete.
  * password_hash never leaves this file except for the login check.
+ * Usernames and emails match case-insensitively (LOWER on both sides).
  */
 const bcrypt = require('bcryptjs');
 const db = require('../db');
@@ -20,66 +21,65 @@ function toPublic(row) {
   };
 }
 
-function byId(id) {
-  return db.prepare(`SELECT ${PUBLIC_FIELDS} FROM users WHERE id = ?`).get(Number(id)) || null;
+async function byId(id) {
+  return db.get(`SELECT ${PUBLIC_FIELDS} FROM users WHERE id = ?`, [Number(id)]);
 }
 
-function byUsername(username) {
-  return db.prepare(`SELECT ${PUBLIC_FIELDS}, password_hash FROM users WHERE username = ? COLLATE NOCASE`)
-    .get(String(username)) || null;
+async function byUsername(username) {
+  return db.get(`SELECT ${PUBLIC_FIELDS}, password_hash FROM users WHERE LOWER(username) = LOWER(?)`,
+    [String(username)]);
 }
 
-function emailTaken(email, ignoreId = null) {
-  const row = db.prepare('SELECT id FROM users WHERE email = ? COLLATE NOCASE').get(String(email));
+async function emailTaken(email, ignoreId = null) {
+  const row = await db.get('SELECT id FROM users WHERE LOWER(email) = LOWER(?)', [String(email)]);
   return Boolean(row) && row.id !== ignoreId;
 }
 
-function usernameTaken(username, ignoreId = null) {
-  const row = db.prepare('SELECT id FROM users WHERE username = ? COLLATE NOCASE').get(String(username));
+async function usernameTaken(username, ignoreId = null) {
+  const row = await db.get('SELECT id FROM users WHERE LOWER(username) = LOWER(?)', [String(username)]);
   return Boolean(row) && row.id !== ignoreId;
 }
 
 function hashPassword(password) {
-  return bcrypt.hashSync(password, config.bcryptRounds);
+  return bcrypt.hash(password, config.bcryptRounds);
 }
 
-function create({ name, username, email, password }) {
-  const info = db.prepare(`
-    INSERT INTO users (username, name, email, password_hash)
-    VALUES (?, ?, ?, ?)`)
-    .run(username, name, email, hashPassword(password));
-  return toPublic(byId(info.lastInsertRowid));
+async function create({ name, username, email, password }) {
+  const id = await db.insert(`
+    INSERT INTO users (username, name, email, password_hash, created_at)
+    VALUES (?, ?, ?, ?, ?)`,
+  [username, name, email, await hashPassword(password), db.now()]);
+  return toPublic(await byId(id));
 }
 
 /** Login accepts an email or a username. */
-function findForLogin(identifier) {
-  return db.prepare(`
+async function findForLogin(identifier) {
+  return db.get(`
     SELECT id, username, name, bio, email, password_hash FROM users
-    WHERE email = ? COLLATE NOCASE OR username = ? COLLATE NOCASE`)
-    .get(String(identifier), String(identifier)) || null;
+    WHERE LOWER(email) = LOWER(?) OR LOWER(username) = LOWER(?)`,
+  [String(identifier), String(identifier)]);
 }
 
-function checkPassword(user, password) {
+async function checkPassword(user, password) {
   if (!user) return false;
-  return bcrypt.compareSync(String(password), user.password_hash);
+  return bcrypt.compare(String(password), user.password_hash);
 }
 
-function update(id, { name, bio, username }) {
-  const current = byId(id);
+async function update(id, { name, bio, username }) {
+  const current = await byId(id);
   if (!current) return null;
-  db.prepare('UPDATE users SET name = ?, bio = ?, username = ? WHERE id = ?')
-    .run(name ?? current.name, bio ?? current.bio, username ?? current.username, Number(id));
-  return toPublic(byId(id));
+  await db.run('UPDATE users SET name = ?, bio = ?, username = ? WHERE id = ?',
+    [name ?? current.name, bio ?? current.bio, username ?? current.username, Number(id)]);
+  return toPublic(await byId(id));
 }
 
-function setPassword(id, password) {
-  db.prepare('UPDATE users SET password_hash = ? WHERE id = ?')
-    .run(hashPassword(password), Number(id));
+async function setPassword(id, password) {
+  await db.run('UPDATE users SET password_hash = ? WHERE id = ?', [await hashPassword(password), Number(id)]);
 }
 
-function remove(id) {
+async function remove(id) {
   // Foreign keys cascade: the user's posts and comments go too.
-  db.prepare('DELETE FROM users WHERE id = ?').run(Number(id));
+  await db.run('DELETE FROM users WHERE id = ?', [Number(id)]);
 }
 
 module.exports = {

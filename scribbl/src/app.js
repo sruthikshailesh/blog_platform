@@ -4,6 +4,8 @@
  */
 const path = require('path');
 const express = require('express');
+// Express 4 does not catch errors thrown in async handlers; this forwards them to errorHandler.
+require('express-async-errors');
 const session = require('express-session');
 const helmet = require('helmet');
 const morgan = require('morgan');
@@ -14,7 +16,8 @@ const { formatDate, relativeTime, initials, wordCount, readingTime } = require('
 const { coverStyle } = require('./lib/covers');
 const collage = require('./lib/collage');
 const { CATEGORIES } = require('./lib/validate');
-const SqliteStore = require('./lib/session-store');
+const DbStore = require('./lib/session-store');
+const db = require('./db');
 const { attachToken, verifyToken } = require('./middleware/csrf');
 const { notFoundApi, errorHandler, apiError } = require('./middleware/errors');
 
@@ -63,9 +66,10 @@ function createApp() {
   app.use('/assets', express.static(path.join(__dirname, '..', 'public', 'assets'), { maxAge: assetCache }));
   app.use('/uploads', express.static(config.uploadsDir, { maxAge: assetCache, fallthrough: true }));
 
-  const store = new SqliteStore({ ttl: 30 * 24 * 60 * 60 * 1000 });
-  store.clearExpired();
-  setInterval(() => store.clearExpired(), 60 * 60 * 1000).unref();
+  // The database schema is applied once per process, before the first query.
+  app.use((req, res, next) => { db.ready().then(() => next(), next); });
+
+  const store = new DbStore({ ttl: 30 * 24 * 60 * 60 * 1000 });
 
   app.use(session({
     name: 'scribbl.sid',
@@ -77,8 +81,8 @@ function createApp() {
   }));
 
   // Who is looking, plus the small helpers every view uses.
-  app.use((req, res, next) => {
-    req.user = req.session.userId ? users.byId(req.session.userId) : null;
+  app.use(async (req, res, next) => {
+    req.user = req.session.userId ? await users.byId(req.session.userId) : null;
     res.locals.currentUser = req.user;
     res.locals.currentPath = req.path;
     res.locals.categories = CATEGORIES;

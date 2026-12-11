@@ -9,16 +9,16 @@ const { apiError } = require('../middleware/errors');
 
 const router = express.Router();
 
-router.delete('/:id', requireAuthApi, (req, res) => {
-  const comment = comments.get(req.params.id);
+router.delete('/:id', requireAuthApi, async (req, res) => {
+  const comment = await comments.get(req.params.id);
   if (!comment || comment.deleted_at) {
     return apiError(res, 404, 'NOT_FOUND', 'That note is already gone.');
   }
   if (comment.user_id !== req.user.id) {
     return apiError(res, 403, 'FORBIDDEN', 'You can only remove your own notes.');
   }
-  comments.softDelete(comment.id);
-  return res.json({ ok: true, count: comments.count(comment.post_id) });
+  await comments.softDelete(comment.id);
+  return res.json({ ok: true, count: await comments.count(comment.post_id) });
 });
 
 module.exports = router;

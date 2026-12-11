@@ -20,17 +20,17 @@ test('slugify never returns an empty slug', () => {
   assert.equal(slugify('!!!'), 'untitled');
 });
 
-test('uniqueSlug adds a numeric suffix only when needed', () => {
+test('uniqueSlug adds a numeric suffix only when needed', async () => {
   const taken = new Set(['slow-mornings', 'slow-mornings-2']);
-  assert.equal(uniqueSlug('slow-mornings', (slug) => taken.has(slug)), 'slow-mornings-3');
-  assert.equal(uniqueSlug('fresh-title', (slug) => taken.has(slug)), 'fresh-title');
+  assert.equal(await uniqueSlug('slow-mornings', (slug) => taken.has(slug)), 'slow-mornings-3');
+  assert.equal(await uniqueSlug('fresh-title', async (slug) => taken.has(slug)), 'fresh-title');
 });
 
-test('uniqueSlug ignores the post being edited', () => {
+test('uniqueSlug ignores the post being edited', async () => {
   const ownerId = 7;
   const existing = { slug: 'slow-mornings', id: ownerId };
   const takenByAnother = (slug, ignoreId) => slug === existing.slug && existing.id !== ignoreId;
-  assert.equal(uniqueSlug('slow-mornings', takenByAnother, ownerId), 'slow-mornings');
+  assert.equal(await uniqueSlug('slow-mornings', takenByAnother, ownerId), 'slow-mornings');
 });
 
 test('readingTime is words / 220, rounded up, minimum 1', () => {

@@ -1,63 +1,47 @@
 /**
  * src/lib/session-store.js
- * A small express-session store backed by the sessions table.
- * Keeps sessions across restarts and keeps them out of process memory.
+ * A small express-session store backed by the sessions table
+ * (SQLite locally, Postgres on Vercel). Sessions survive restarts
+ * and work across serverless instances.
  */
 const session = require('express-session');
 const db = require('../db');
 
-class SqliteStore extends session.Store {
+class DbStore extends session.Store {
   constructor(options = {}) {
     super();
     this.ttl = options.ttl || 1000 * 60 * 60 * 24 * 7;
-    this.getStmt = db.prepare('SELECT sess FROM sessions WHERE sid = ? AND expires > ?');
-    this.setStmt = db.prepare(`
-      INSERT INTO sessions (sid, sess, expires) VALUES (?, ?, ?)
-      ON CONFLICT(sid) DO UPDATE SET sess = excluded.sess, expires = excluded.expires`);
-    this.destroyStmt = db.prepare('DELETE FROM sessions WHERE sid = ?');
-    this.touchStmt = db.prepare('UPDATE sessions SET expires = ? WHERE sid = ?');
-    this.clearStmt = db.prepare('DELETE FROM sessions WHERE expires <= ?');
   }
 
   get(sid, callback) {
-    try {
-      const row = this.getStmt.get(sid, Date.now());
-      callback(null, row ? JSON.parse(row.sess) : null);
-    } catch (error) {
-      callback(error);
-    }
+    db.get('SELECT sess FROM sessions WHERE sid = ? AND expires > ?', [sid, Date.now()])
+      .then((row) => callback(null, row ? JSON.parse(row.sess) : null), callback);
   }
 
   set(sid, sess, callback) {
-    try {
-      this.setStmt.run(sid, JSON.stringify(sess), Date.now() + this.ttl);
-      callback(null);
-    } catch (error) {
-      callback(error);
-    }
+    db.run(`
+      INSERT INTO sessions (sid, sess, expires) VALUES (?, ?, ?)
+      ON CONFLICT (sid) DO UPDATE SET sess = excluded.sess, expires = excluded.expires`,
+    [sid, JSON.stringify(sess), Date.now() + this.ttl])
+      .then(() => {
+        // No timers on serverless: sweep old sessions now and then instead.
+        if (Math.random() < 0.02) this.clearExpired().catch(() => {});
+        callback(null);
+      }, callback);
   }
 
   destroy(sid, callback) {
-    try {
-      this.destroyStmt.run(sid);
-      callback(null);
-    } catch (error) {
-      callback(error);
-    }
+    db.run('DELETE FROM sessions WHERE sid = ?', [sid]).then(() => callback(null), callback);
   }
 
   touch(sid, sess, callback) {
-    try {
-      this.touchStmt.run(Date.now() + this.ttl, sid);
-      callback(null);
-    } catch (error) {
-      callback(error);
-    }
+    db.run('UPDATE sessions SET expires = ? WHERE sid = ?', [Date.now() + this.ttl, sid])
+      .then(() => callback(null), callback);
   }
 
   clearExpired() {
-    this.clearStmt.run(Date.now());
+    return db.run('DELETE FROM sessions WHERE expires <= ?', [Date.now()]);
   }
 }
 
-module.exports = SqliteStore;
+module.exports = DbStore;

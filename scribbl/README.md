@@ -71,6 +71,8 @@ Never reuse these accounts or this password outside local development.
 | `HOST` | `127.0.0.1` | Listen address. Set `0.0.0.0` when hosted |
 | `SESSION_SECRET` | dev fallback | Required in production |
 | `NODE_ENV` | `development` | `production` turns on secure cookies and long asset caching |
+| `DATABASE_URL` | (unset) | Postgres connection string. When set, Postgres is used instead of SQLite |
+| `BLOB_READ_WRITE_TOKEN` | (unset) | Vercel Blob token. When set, images go to Blob instead of disk |
 | `DB_PATH` | `./data/scribbl.db` | SQLite file location |
 | `UPLOADS_DIR` | `./public/uploads` | Where covers and scrapbook photos are saved |
 
@@ -151,6 +153,24 @@ A note is either a **Plain page** or a **Scrapbook**. Pick one next to the categ
 - Photos are shrunk in the browser (longest side 1600px, JPEG) before upload, which also drops camera metadata.
 - Positions are saved as % of the page width in `posts.collage` (JSON), so the page keeps its shape at any size. Below 620px wide the pieces fall into a loose collage above the text.
 - Every piece is checked on save (`src/lib/validate.js`): known kinds and styles only, and photo paths must point at `/uploads/`.
+
+## Deploying on Vercel
+
+The app runs as one Vercel Function (root `app.js`). Vercel's disk is read-only, so data lives in hosted services:
+
+| What | Locally | On Vercel |
+|---|---|---|
+| Database | SQLite file (`data/scribbl.db`) | Postgres via `DATABASE_URL` (Neon) |
+| Uploaded images | `public/uploads/` | Vercel Blob via `BLOB_READ_WRITE_TOKEN` |
+| Sessions | `sessions` table | `sessions` table (in Postgres) |
+
+1. **Add New → Project**, import the repo, set **Root Directory** to `scribbl`, preset **Express**. Leave the build settings empty.
+2. Add the environment variables `NODE_ENV=production` and `SESSION_SECRET=<long random string>`.
+3. In the project, open **Storage** and connect a **Neon** Postgres database (this sets `DATABASE_URL`) and a **Blob** store (this sets `BLOB_READ_WRITE_TOKEN`).
+4. Redeploy. The tables are created on the first request (`schema.pg.sql`).
+5. Optional demo data: run `DATABASE_URL=<your Neon URL> npm run seed` from your computer. It wipes the database first, and the demo accounts use a dev password, so only do this on a fresh or test database.
+
+The code chooses Postgres whenever `DATABASE_URL` is set, so you can also run locally against Neon.
 
 ## Deploying on Railway
 

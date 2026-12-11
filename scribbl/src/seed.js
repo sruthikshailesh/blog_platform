@@ -424,44 +424,45 @@ const COMMENTS = [
   { post: 11, author: 'jonas', body: 'Everything floats for a while. I will be carrying that one around.' },
 ];
 
-function main() {
-  console.log('Seeding scribbl (dev data)…');
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
 
-  db.exec('DELETE FROM comments; DELETE FROM posts; DELETE FROM users; DELETE FROM sessions;');
-  db.exec("DELETE FROM sqlite_sequence WHERE name IN ('comments','posts','users');");
+async function main() {
+  console.log(`Seeding scribbl (dev data) into ${db.dialect}…`);
+  await db.ready();
 
-  const hash = bcrypt.hashSync(PASSWORD, config.bcryptRounds);
-  const insertUser = db.prepare(
-    'INSERT INTO users (username, name, email, password_hash, bio) VALUES (?, ?, ?, ?, ?)');
-  const ids = {};
-  for (const author of AUTHORS) {
-    const info = insertUser.run(author.username, author.name, author.email, hash, author.bio);
-    ids[author.username] = info.lastInsertRowid;
+  if (db.dialect === 'postgres') {
+    await db.exec('TRUNCATE comments, posts, users, sessions RESTART IDENTITY CASCADE');
+  } else {
+    await db.exec('DELETE FROM comments; DELETE FROM posts; DELETE FROM users; DELETE FROM sessions;');
+    await db.exec("DELETE FROM sqlite_sequence WHERE name IN ('comments','posts','users');");
   }
 
-  const insertPost = db.prepare(`
-    INSERT INTO posts (user_id, slug, title, dek, category, body_md, status, featured, published_at, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, 'published', ?, datetime('now', ?), datetime('now', ?), datetime('now', ?))`);
+  const hash = bcrypt.hashSync(PASSWORD, config.bcryptRounds);
+  const ids = {};
+  for (const author of AUTHORS) {
+    ids[author.username] = await db.insert(
+      'INSERT INTO users (username, name, email, password_hash, bio, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+      [author.username, author.name, author.email, hash, author.bio, db.now()]);
+  }
 
   const postIds = [];
   for (const post of POSTS) {
-    const offset = `-${post.daysAgo} days`;
-    const info = insertPost.run(
-      ids[post.author], slugify(post.title), post.title, post.dek, post.category, post.body,
-      post.featured || 0, offset, offset, offset,
-    );
-    postIds.push(info.lastInsertRowid);
+    const when = db.now(-post.daysAgo * DAY);
+    postIds.push(await db.insert(`
+      INSERT INTO posts (user_id, slug, title, dek, category, body_md, status, featured, published_at, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, 'published', ?, ?, ?, ?)`,
+    [ids[post.author], slugify(post.title), post.title, post.dek, post.category, post.body,
+      post.featured || 0, when, when, when]));
   }
 
   const commentIds = {};
-  const insertComment = db.prepare(
-    "INSERT INTO comments (post_id, user_id, parent_id, body, created_at) VALUES (?, ?, ?, ?, datetime('now', ?))");
-  COMMENTS.forEach((comment, index) => {
+  for (const [index, comment] of COMMENTS.entries()) {
     const parentId = comment.replyTo !== undefined ? commentIds[comment.replyTo] : null;
-    const info = insertComment.run(
-      postIds[comment.post], ids[comment.author], parentId, comment.body, `-${index} hours`);
-    commentIds[index] = info.lastInsertRowid;
-  });
+    commentIds[index] = await db.insert(
+      'INSERT INTO comments (post_id, user_id, parent_id, body, created_at) VALUES (?, ?, ?, ?, ?)',
+      [postIds[comment.post], ids[comment.author], parentId, comment.body, db.now(-index * HOUR)]);
+  }
 
   // One private draft, so the drafts page has something to show.
   const draftBody = `The notebook is not for keeping the day. It is for noticing it while it happens.
@@ -476,14 +477,19 @@ No index. No tags. No colour code. The only rule is that it stays open on the ta
 
 I will finish this when I know what it is about. Which may take a while, and that is allowed.`;
 
-  db.prepare(`
+  await db.run(`
     INSERT INTO posts (user_id, slug, title, dek, category, body_md, status, featured, created_at, updated_at)
-    VALUES (?, ?, ?, ?, 'Essays', ?, 'draft', 0, datetime('now', '-1 days'), datetime('now', '-2 hours'))`)
-    .run(ids.mira, slugify('On Keeping a Notebook'), 'On Keeping a Notebook',
-      'A few notes on the small, unindexed habit that holds my days together.', draftBody);
+    VALUES (?, ?, ?, ?, 'Essays', ?, 'draft', 0, ?, ?)`,
+  [ids.mira, slugify('On Keeping a Notebook'), 'On Keeping a Notebook',
+    'A few notes on the small, unindexed habit that holds my days together.', draftBody,
+    db.now(-DAY), db.now(-2 * HOUR)]);
 
   console.log(`Seeded ${AUTHORS.length} authors, ${POSTS.length} published notes, 1 draft, ${COMMENTS.length} comments.`);
   console.log(`Sign in with mira@example.com and the password ${PASSWORD} (dev only).`);
+  await db.close();
 }
 
-main();
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

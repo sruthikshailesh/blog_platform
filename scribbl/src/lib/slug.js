@@ -19,12 +19,12 @@ function slugify(title) {
 
 /**
  * Make a slug unique. `taken` is a function the caller supplies
- * (so this stays usable in tests without a database).
+ * (so this stays usable in tests without a database). It may be async.
  */
-function uniqueSlug(base, taken, ignoreId = null) {
+async function uniqueSlug(base, taken, ignoreId = null) {
   let slug = base;
   let n = 1;
-  while (taken(slug, ignoreId)) {
+  while (await taken(slug, ignoreId)) {
     n += 1;
     slug = `${base}-${n}`;
   }
