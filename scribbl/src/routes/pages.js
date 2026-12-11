@@ -19,10 +19,10 @@ function landingCards(post) {
 }
 
 /* ---- landing ------------------------------------------------------ */
-router.get('/', (req, res) => {
-  const latest = posts.listPublished({ limit: 6 }).map(landingCards);
-  const featured = posts.getFeatured();
-  const categories = posts.listCategories();
+router.get('/', async (req, res) => {
+  const latest = (await posts.listPublished({ limit: 6 })).map(landingCards);
+  const featured = await posts.getFeatured();
+  const categories = await posts.listCategories();
   const chips = latest.slice(0, 3).map((post) => ({
     category: post.category,
     read: post.read_minutes,
@@ -40,29 +40,29 @@ router.get('/', (req, res) => {
 });
 
 /* ---- feed --------------------------------------------------------- */
-router.get('/read', (req, res) => {
+router.get('/read', async (req, res) => {
   const page = Math.max(1, Number(req.query.page) || 1);
   const category = typeof req.query.category === 'string' && req.query.category !== 'All'
     ? req.query.category : null;
 
-  const items = posts.listPublished({ category, limit: PAGE_SIZE + 1, offset: (page - 1) * PAGE_SIZE });
+  const items = await posts.listPublished({ category, limit: PAGE_SIZE + 1, offset: (page - 1) * PAGE_SIZE });
   const hasMore = items.length > PAGE_SIZE;
   const visible = items.slice(0, PAGE_SIZE).map(landingCards);
 
   res.render('read', {
     title: category ? `${category} notes · scribbl` : 'Read · scribbl',
     posts: visible,
-    categories: posts.listCategories(),
+    categories: await posts.listCategories(),
     activeCategory: category,
     page,
     hasMore,
-    total: posts.countPublished(category),
+    total: await posts.countPublished(category),
   });
 });
 
 /* ---- article ------------------------------------------------------ */
-router.get('/p/:slug', (req, res) => {
-  const post = posts.getBySlug(req.params.slug);
+router.get('/p/:slug', async (req, res) => {
+  const post = await posts.getBySlug(req.params.slug);
   const isOwner = Boolean(post && req.user && req.user.id === post.user_id);
 
   if (!post || (post.status !== 'published' && !isOwner)) {
@@ -75,29 +75,29 @@ router.get('/p/:slug', (req, res) => {
     post,
     html: renderMarkdown(post.body_md),
     isOwner,
-    threads: comments.listForPost(post.id, req.user ? req.user.id : null),
-    commentCount: comments.count(post.id),
-    more: posts.moreFromCategory(post.category, post.id, 3),
+    threads: await comments.listForPost(post.id, req.user ? req.user.id : null),
+    commentCount: await comments.count(post.id),
+    more: await posts.moreFromCategory(post.category, post.id, 3),
   });
 });
 
 /* ---- auth pages --------------------------------------------------- */
-router.get('/join', (req, res) => {
+router.get('/join', async (req, res) => {
   if (req.user) return res.redirect('/write');
   return res.render('join', { title: 'Join scribbl', next: '/write' });
 });
 
-router.get('/signin', (req, res) => {
+router.get('/signin', async (req, res) => {
   if (req.user) return res.redirect('/read');
   const next = typeof req.query.next === 'string' && req.query.next.startsWith('/') ? req.query.next : '/read';
   return res.render('signin', { title: 'Sign in · scribbl', next });
 });
 
 /* ---- writing ------------------------------------------------------ */
-router.get('/write', requireAuth, (req, res) => {
+router.get('/write', requireAuth, async (req, res) => {
   let post = null;
   if (req.query.id) {
-    post = posts.getById(req.query.id);
+    post = await posts.getById(req.query.id);
     if (!post || post.user_id !== req.user.id) {
       return res.status(404).render('error', { status: 404, message: 'That draft does not exist.' });
     }
@@ -109,8 +109,8 @@ router.get('/write', requireAuth, (req, res) => {
   });
 });
 
-router.get('/drafts', requireAuth, (req, res) => {
-  const own = posts.listByUser(req.user.id, { includeDrafts: true });
+router.get('/drafts', requireAuth, async (req, res) => {
+  const own = await posts.listByUser(req.user.id, { includeDrafts: true });
   res.render('drafts', {
     title: 'Your notes · scribbl',
     drafts: own.filter((post) => post.status === 'draft'),
@@ -119,19 +119,19 @@ router.get('/drafts', requireAuth, (req, res) => {
 });
 
 /* ---- people ------------------------------------------------------- */
-router.get('/u/:username', (req, res) => {
-  const user = users.byUsername(req.params.username);
+router.get('/u/:username', async (req, res) => {
+  const user = await users.byUsername(req.params.username);
   if (!user) return res.status(404).render('error', { status: 404, message: 'No writer by that name.' });
 
   return res.render('profile', {
     title: `${user.name} · scribbl`,
     person: user,
     isMe: Boolean(req.user && req.user.id === user.id),
-    posts: posts.listByUser(user.id).map(landingCards),
+    posts: (await posts.listByUser(user.id)).map(landingCards),
   });
 });
 
-router.get('/settings', requireAuth, (req, res) => {
+router.get('/settings', requireAuth, async (req, res) => {
   res.render('settings', { title: 'Settings · scribbl' });
 });
 

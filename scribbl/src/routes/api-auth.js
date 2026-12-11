@@ -15,7 +15,7 @@ const loginLimiter = rateLimit({
   limit: 5,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
-  handler: (req, res) => apiError(res, 429, 'RATE_LIMITED', 'Too many attempts. Try again in 15 minutes.'),
+  handler: async (req, res) => apiError(res, 429, 'RATE_LIMITED', 'Too many attempts. Try again in 15 minutes.'),
 });
 
 const signupLimiter = rateLimit({
@@ -23,7 +23,7 @@ const signupLimiter = rateLimit({
   limit: 20,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
-  handler: (req, res) => apiError(res, 429, 'RATE_LIMITED', 'Too many sign-ups from this address. Try again later.'),
+  handler: async (req, res) => apiError(res, 429, 'RATE_LIMITED', 'Too many sign-ups from this address. Try again later.'),
 });
 
 /** Start a fresh session id (avoids session fixation), keep the CSRF token. */
@@ -38,7 +38,7 @@ function logIn(req, user, remember, done) {
   });
 }
 
-router.post('/signup', signupLimiter, (req, res) => {
+router.post('/signup', signupLimiter, async (req, res) => {
   const parsed = signupSchema.safeParse(req.body || {});
   if (!parsed.success) {
     return apiError(res, 400, 'VALIDATION', 'Check the fields below.', zodFields(parsed));
@@ -46,39 +46,39 @@ router.post('/signup', signupLimiter, (req, res) => {
 
   const { name, username, email, password } = parsed.data;
   const fields = {};
-  if (users.usernameTaken(username)) fields.username = 'That username is taken.';
-  if (users.emailTaken(email)) fields.email = 'That email already has an account.';
+  if (await users.usernameTaken(username)) fields.username = 'That username is taken.';
+  if (await users.emailTaken(email)) fields.email = 'That email already has an account.';
   if (Object.keys(fields).length) {
     return apiError(res, 409, 'TAKEN', 'Some details are already in use.', fields);
   }
 
-  const user = users.create({ name, username, email, password });
+  const user = await users.create({ name, username, email, password });
   return logIn(req, user, false, (error) => {
     if (error) return apiError(res, 500, 'SESSION', 'Could not start your session.');
     return res.status(201).json({ user, csrfToken: req.session.csrf });
   });
 });
 
-router.post('/login', loginLimiter, (req, res) => {
+router.post('/login', loginLimiter, async (req, res) => {
   const parsed = loginSchema.safeParse(req.body || {});
   if (!parsed.success) {
     return apiError(res, 400, 'VALIDATION', 'Check the fields below.', zodFields(parsed));
   }
 
   const { identifier, password, remember } = parsed.data;
-  const found = users.findForLogin(identifier);
-  if (!found || !users.checkPassword(found, password)) {
+  const found = await users.findForLogin(identifier);
+  if (!found || !await users.checkPassword(found, password)) {
     return apiError(res, 401, 'BAD_LOGIN', 'Email or password is incorrect.');
   }
 
-  const user = users.byId(found.id);
+  const user = await users.byId(found.id);
   return logIn(req, user, remember, (error) => {
     if (error) return apiError(res, 500, 'SESSION', 'Could not start your session.');
     return res.json({ user });
   });
 });
 
-router.post('/logout', (req, res) => {
+router.post('/logout', async (req, res) => {
   req.session.destroy(() => {
     res.clearCookie('scribbl.sid');
     if (req.accepts(['html', 'json']) === 'html') return res.redirect('/');
@@ -86,8 +86,8 @@ router.post('/logout', (req, res) => {
   });
 });
 
-router.get('/me', (req, res) => {
-  const user = req.session.userId ? users.byId(req.session.userId) : null;
+router.get('/me', async (req, res) => {
+  const user = req.session.userId ? await users.byId(req.session.userId) : null;
   res.json({ user, csrfToken: req.session.csrf || null });
 });
 

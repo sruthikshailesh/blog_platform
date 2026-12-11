@@ -1,7 +1,8 @@
 /**
  * src/lib/uploads.js
- * Cover images: jpg, png or webp, max 2MB.
+ * Images (covers and scrapbook photos): jpg, png or webp, max 2MB.
  * The type is checked from the first bytes of the file, not the file name.
+ * Saved to Vercel Blob when BLOB_READ_WRITE_TOKEN is set, else to disk.
  */
 const crypto = require('crypto');
 const fs = require('fs');
@@ -31,25 +32,52 @@ function detectImageType(buffer) {
   return null;
 }
 
-/** Save a buffer under public/uploads with a random name. Returns "/uploads/<name>". */
-function saveImage(buffer) {
+const MIME = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+
+/**
+ * Save an image with a random name. Returns its URL:
+ * "https://<store>.public.blob.vercel-storage.com/uploads/<name>" on Vercel,
+ * "/uploads/<name>" locally.
+ */
+async function saveImage(buffer) {
   if (!buffer || buffer.length === 0) throw new UploadError('Choose an image first.');
   if (buffer.length > config.maxUploadBytes) throw new UploadError('The image must be 2MB or smaller.');
 
   const type = detectImageType(buffer);
   if (!type) throw new UploadError('Use a JPG, PNG or WebP image.');
 
-  fs.mkdirSync(config.uploadsDir, { recursive: true });
   const name = `${crypto.randomBytes(12).toString('hex')}.${type}`;
+
+  if (config.blobToken) {
+    const { put } = require('@vercel/blob');
+    const blob = await put(`uploads/${name}`, buffer, {
+      access: 'public', contentType: MIME[type], addRandomSuffix: false, token: config.blobToken,
+    });
+    return blob.url;
+  }
+
+  fs.mkdirSync(config.uploadsDir, { recursive: true });
   fs.writeFileSync(path.join(config.uploadsDir, name), buffer);
   return `/uploads/${name}`;
 }
 
+/** Is this a URL that saveImage could have returned? */
+function isImageUrl(value) {
+  return /^\/uploads\/[a-f0-9]{24}\.(jpg|png|webp)$/.test(value)
+    || /^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\/uploads\/[a-f0-9]{24}\.(jpg|png|webp)$/.test(value);
+}
+
 /** Remove a saved cover. Missing files are fine. */
 function removeImage(urlPath) {
-  if (!urlPath || !urlPath.startsWith('/uploads/')) return;
+  if (!urlPath) return;
+  if (config.blobToken && /^https:\/\//.test(urlPath) && isImageUrl(urlPath)) {
+    const { del } = require('@vercel/blob');
+    del(urlPath, { token: config.blobToken }).catch(() => {});
+    return;
+  }
+  if (!urlPath.startsWith('/uploads/')) return;
   const file = path.join(config.uploadsDir, path.basename(urlPath));
   fs.rm(file, { force: true }, () => {});
 }
 
-module.exports = { detectImageType, saveImage, removeImage, UploadError };
+module.exports = { detectImageType, saveImage, removeImage, isImageUrl, UploadError };

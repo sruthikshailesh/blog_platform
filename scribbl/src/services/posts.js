@@ -26,8 +26,8 @@ function decorate(row) {
   };
 }
 
-function slugTaken(slug, ignoreId = null) {
-  const row = db.prepare('SELECT id FROM posts WHERE slug = ?').get(slug);
+async function slugTaken(slug, ignoreId = null) {
+  const row = await db.get('SELECT id FROM posts WHERE slug = ?', [slug]);
   return Boolean(row) && row.id !== ignoreId;
 }
 
@@ -35,95 +35,92 @@ function makeSlug(title, ignoreId = null) {
   return uniqueSlug(slugify(title), slugTaken, ignoreId);
 }
 
+const FROM = 'FROM posts p JOIN users u ON u.id = p.user_id';
+
 /** Published posts, newest first. */
-function listPublished({ category = null, limit = 9, offset = 0 } = {}) {
+async function listPublished({ category = null, limit = 9, offset = 0 } = {}) {
   const where = category ? 'AND p.category = ?' : '';
   const params = category ? [category, limit, offset] : [limit, offset];
-  return db.prepare(`
-    SELECT ${POST_FIELDS}
-    FROM posts p JOIN users u ON u.id = p.user_id
+  const rows = await db.all(`
+    SELECT ${POST_FIELDS} ${FROM}
     WHERE p.status = 'published' AND p.published_at IS NOT NULL ${where}
     ORDER BY p.published_at DESC, p.id DESC
-    LIMIT ? OFFSET ?`)
-    .all(...params)
-    .map(decorate);
+    LIMIT ? OFFSET ?`, params);
+  return rows.map(decorate);
 }
 
-function countPublished(category = null) {
-  if (category) {
-    return db.prepare("SELECT COUNT(*) AS n FROM posts WHERE status = 'published' AND category = ?")
-      .get(category).n;
-  }
-  return db.prepare("SELECT COUNT(*) AS n FROM posts WHERE status = 'published'").get().n;
+async function countPublished(category = null) {
+  const row = category
+    ? await db.get("SELECT COUNT(*) AS n FROM posts WHERE status = 'published' AND category = ?", [category])
+    : await db.get("SELECT COUNT(*) AS n FROM posts WHERE status = 'published'");
+  return row.n;
 }
 
 /** Categories in use, with a count each. */
 function listCategories() {
-  return db.prepare(`
+  return db.all(`
     SELECT category, COUNT(*) AS n FROM posts
     WHERE status = 'published'
-    GROUP BY category ORDER BY category ASC`).all();
+    GROUP BY category ORDER BY category ASC`);
 }
 
-function getBySlug(slug) {
-  return decorate(db.prepare(`
-    SELECT ${POST_FIELDS} FROM posts p JOIN users u ON u.id = p.user_id
-    WHERE p.slug = ?`).get(String(slug)));
+async function getBySlug(slug) {
+  return decorate(await db.get(`SELECT ${POST_FIELDS} ${FROM} WHERE p.slug = ?`, [String(slug)]));
 }
 
-function getById(id) {
-  return decorate(db.prepare(`
-    SELECT ${POST_FIELDS} FROM posts p JOIN users u ON u.id = p.user_id
-    WHERE p.id = ?`).get(Number(id)));
+async function getById(id) {
+  const n = Number(id);
+  if (!Number.isInteger(n)) return null; // Postgres rejects "abc" for an integer column
+  return decorate(await db.get(`SELECT ${POST_FIELDS} ${FROM} WHERE p.id = ?`, [n]));
 }
 
 /** The landing page feature: the newest post marked featured, else the newest post. */
-function getFeatured() {
-  return decorate(db.prepare(`
-    SELECT ${POST_FIELDS} FROM posts p JOIN users u ON u.id = p.user_id
+async function getFeatured() {
+  const featured = await db.get(`
+    SELECT ${POST_FIELDS} ${FROM}
     WHERE p.status = 'published' AND p.featured = 1
-    ORDER BY p.published_at DESC LIMIT 1`).get())
-    || decorate(db.prepare(`
-    SELECT ${POST_FIELDS} FROM posts p JOIN users u ON u.id = p.user_id
+    ORDER BY p.published_at DESC LIMIT 1`);
+  if (featured) return decorate(featured);
+  return decorate(await db.get(`
+    SELECT ${POST_FIELDS} ${FROM}
     WHERE p.status = 'published'
-    ORDER BY p.published_at DESC LIMIT 1`).get());
+    ORDER BY p.published_at DESC LIMIT 1`));
 }
 
-function moreFromCategory(category, excludeId, limit = 3) {
-  return db.prepare(`
-    SELECT ${POST_FIELDS} FROM posts p JOIN users u ON u.id = p.user_id
+async function moreFromCategory(category, excludeId, limit = 3) {
+  const rows = await db.all(`
+    SELECT ${POST_FIELDS} ${FROM}
     WHERE p.status = 'published' AND p.category = ? AND p.id != ?
-    ORDER BY p.published_at DESC LIMIT ?`)
-    .all(category, Number(excludeId), limit)
-    .map(decorate);
+    ORDER BY p.published_at DESC LIMIT ?`, [category, Number(excludeId), limit]);
+  return rows.map(decorate);
 }
 
 /** A user's own posts, newest edit first. Drafts included only for the owner. */
-function listByUser(userId, { includeDrafts = false } = {}) {
+async function listByUser(userId, { includeDrafts = false } = {}) {
   const draftFilter = includeDrafts ? '' : "AND p.status = 'published'";
-  return db.prepare(`
-    SELECT ${POST_FIELDS} FROM posts p JOIN users u ON u.id = p.user_id
+  const rows = await db.all(`
+    SELECT ${POST_FIELDS} ${FROM}
     WHERE p.user_id = ? ${draftFilter}
-    ORDER BY COALESCE(p.published_at, p.updated_at) DESC`)
-    .all(Number(userId))
-    .map(decorate);
+    ORDER BY COALESCE(p.published_at, p.updated_at) DESC`, [Number(userId)]);
+  return rows.map(decorate);
 }
 
-function createDraft(userId, values = {}) {
+async function createDraft(userId, values = {}) {
   const title = String(values.title || 'Untitled note').trim() || 'Untitled note';
-  const slug = makeSlug(title);
-  const info = db.prepare(`
-    INSERT INTO posts (user_id, slug, title, dek, category, body_md)
-    VALUES (?, ?, ?, ?, ?, ?)`)
-    .run(Number(userId), slug, title, values.dek || '', values.category || 'Essays', values.body_md || '');
-  return getById(info.lastInsertRowid);
+  const slug = await makeSlug(title);
+  const stamp = db.now();
+  const id = await db.insert(`
+    INSERT INTO posts (user_id, slug, title, dek, category, body_md, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+  [Number(userId), slug, title, values.dek || '', values.category || 'Essays', values.body_md || '', stamp, stamp]);
+  return getById(id);
 }
 
 const EDITABLE = ['title', 'dek', 'category', 'body_md', 'cover_path', 'layout', 'paper', 'collage'];
 
 /** Owner-only edit. The slug is fixed once created. */
-function update(id, userId, patch) {
-  const post = getById(id);
+async function update(id, userId, patch) {
+  const post = await getById(id);
   if (!post || post.user_id !== Number(userId)) return null;
 
   const next = { ...post };
@@ -134,48 +131,49 @@ function update(id, userId, patch) {
   // A draft follows its title. A published note keeps the slug it was born with.
   let slug = post.slug;
   if (post.status === 'draft' && patch.title !== undefined && patch.title.trim()) {
-    slug = makeSlug(patch.title, post.id);
+    slug = await makeSlug(patch.title, post.id);
   }
 
-  db.prepare(`
+  await db.run(`
     UPDATE posts SET slug = ?, title = ?, dek = ?, category = ?, body_md = ?, cover_path = ?,
-      layout = ?, paper = ?, collage = ?, updated_at = datetime('now')
-    WHERE id = ? AND user_id = ?`)
-    .run(slug, next.title, next.dek, next.category, next.body_md, next.cover_path || null,
-      next.layout || 'plain', next.paper || 'lined', JSON.stringify(next.collage || []),
-      post.id, Number(userId));
+      layout = ?, paper = ?, collage = ?, updated_at = ?
+    WHERE id = ? AND user_id = ?`,
+  [slug, next.title, next.dek, next.category, next.body_md, next.cover_path || null,
+    next.layout || 'plain', next.paper || 'lined', JSON.stringify(next.collage || []),
+    db.now(), post.id, Number(userId)]);
   return getById(post.id);
 }
 
-function publish(id, userId) {
-  const post = getById(id);
+async function publish(id, userId) {
+  const post = await getById(id);
   if (!post || post.user_id !== Number(userId)) return null;
-  db.prepare(`
+  const stamp = db.now();
+  await db.run(`
     UPDATE posts SET status = 'published',
-      published_at = COALESCE(published_at, datetime('now')),
-      updated_at = datetime('now')
-    WHERE id = ? AND user_id = ?`).run(post.id, Number(userId));
+      published_at = COALESCE(published_at, ?),
+      updated_at = ?
+    WHERE id = ? AND user_id = ?`, [stamp, stamp, post.id, Number(userId)]);
   return getById(post.id);
 }
 
-function unpublish(id, userId) {
-  const post = getById(id);
+async function unpublish(id, userId) {
+  const post = await getById(id);
   if (!post || post.user_id !== Number(userId)) return null;
-  db.prepare(`
-    UPDATE posts SET status = 'draft', published_at = NULL, updated_at = datetime('now')
-    WHERE id = ? AND user_id = ?`).run(post.id, Number(userId));
+  await db.run(`
+    UPDATE posts SET status = 'draft', published_at = NULL, updated_at = ?
+    WHERE id = ? AND user_id = ?`, [db.now(), post.id, Number(userId)]);
   return getById(post.id);
 }
 
-function remove(id, userId) {
-  const info = db.prepare('DELETE FROM posts WHERE id = ? AND user_id = ?').run(Number(id), Number(userId));
+async function remove(id, userId) {
+  const info = await db.run('DELETE FROM posts WHERE id = ? AND user_id = ?', [Number(id), Number(userId)]);
   return info.changes > 0;
 }
 
-function setCover(id, userId, coverPath) {
-  const info = db.prepare(`
-    UPDATE posts SET cover_path = ?, updated_at = datetime('now')
-    WHERE id = ? AND user_id = ?`).run(coverPath, Number(id), Number(userId));
+async function setCover(id, userId, coverPath) {
+  const info = await db.run(`
+    UPDATE posts SET cover_path = ?, updated_at = ?
+    WHERE id = ? AND user_id = ?`, [coverPath, db.now(), Number(id), Number(userId)]);
   return info.changes > 0 ? getById(id) : null;
 }
 

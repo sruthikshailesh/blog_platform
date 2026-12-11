@@ -3,6 +3,7 @@
  * zod schemas for every write route.
  */
 const { z } = require('zod');
+const { isImageUrl } = require('./uploads');
 
 const username = z.string().trim().min(3, 'Use 3 to 20 characters.').max(20, 'Use 3 to 20 characters.')
   .regex(/^[a-z0-9_]+$/, 'Use lowercase letters, numbers and underscores only.');
@@ -50,7 +51,7 @@ const collageItem = z.object({
   a: z.number().min(0.1).max(4).optional(), // photo height / width
   r: z.number().min(-60).max(60),       // rotation, degrees
   z: z.number().int().min(0).max(999),
-  src: z.string().regex(/^\/uploads\/[a-f0-9]{24}\.(jpg|png|webp)$/).optional(),
+  src: z.string().max(300).refine(isImageUrl, 'Photos must be uploaded here.').optional(),
   caption: z.string().max(60).optional(),
   text: z.string().max(80).optional(),
 }).strict();

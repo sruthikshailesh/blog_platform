@@ -6,16 +6,16 @@
 const db = require('../db');
 
 function rowsFor(postId) {
-  return db.prepare(`
+  return db.all(`
     SELECT c.id, c.post_id, c.user_id, c.parent_id, c.body, c.created_at, c.deleted_at,
            u.name AS author_name, u.username AS author_username
     FROM comments c JOIN users u ON u.id = c.user_id
-    WHERE c.post_id = ?`).all(Number(postId));
+    WHERE c.post_id = ?`, [Number(postId)]);
 }
 
 /** Newest first inside each thread. Deleted rows are dropped with their replies. */
-function listForPost(postId, viewerId = null) {
-  const rows = rowsFor(postId);
+async function listForPost(postId, viewerId = null) {
+  const rows = await rowsFor(postId);
   const alive = rows.filter((row) => !row.deleted_at);
 
   const shape = (row) => ({
@@ -42,27 +42,27 @@ function listForPost(postId, viewerId = null) {
   return top;
 }
 
-function count(postId) {
-  return db.prepare('SELECT COUNT(*) AS n FROM comments WHERE post_id = ? AND deleted_at IS NULL')
-    .get(Number(postId)).n;
+async function count(postId) {
+  const row = await db.get('SELECT COUNT(*) AS n FROM comments WHERE post_id = ? AND deleted_at IS NULL',
+    [Number(postId)]);
+  return row.n;
 }
 
 function get(id) {
-  return db.prepare('SELECT id, post_id, user_id, parent_id, deleted_at FROM comments WHERE id = ?')
-    .get(Number(id));
+  return db.get('SELECT id, post_id, user_id, parent_id, deleted_at FROM comments WHERE id = ?', [Number(id)]);
 }
 
-function create(postId, userId, body, parentId = null) {
-  const info = db.prepare(`
-    INSERT INTO comments (post_id, user_id, parent_id, body) VALUES (?, ?, ?, ?)`)
-    .run(Number(postId), Number(userId), parentId ? Number(parentId) : null, body);
-  return db.prepare(`
+async function create(postId, userId, body, parentId = null) {
+  const id = await db.insert(`
+    INSERT INTO comments (post_id, user_id, parent_id, body, created_at) VALUES (?, ?, ?, ?, ?)`,
+  [Number(postId), Number(userId), parentId ? Number(parentId) : null, body, db.now()]);
+  return db.get(`
     SELECT c.id, c.post_id, c.parent_id, c.body, c.created_at, u.name AS author_name
-    FROM comments c JOIN users u ON u.id = c.user_id WHERE c.id = ?`).get(info.lastInsertRowid);
+    FROM comments c JOIN users u ON u.id = c.user_id WHERE c.id = ?`, [id]);
 }
 
-function softDelete(id) {
-  db.prepare("UPDATE comments SET deleted_at = datetime('now') WHERE id = ?").run(Number(id));
+async function softDelete(id) {
+  await db.run('UPDATE comments SET deleted_at = ? WHERE id = ?', [db.now(), Number(id)]);
 }
 
 module.exports = { listForPost, count, get, create, softDelete };

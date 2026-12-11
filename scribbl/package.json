@@ -2,7 +2,7 @@
   "name": "scribbl",
   "version": "1.0.0",
   "private": true,
-  "description": "scribbl: a quiet home for long-form writing. Express, SQLite and server-rendered EJS.",
+  "description": "scribbl: a quiet home for long-form writing. Express, server-rendered EJS, SQLite locally and Postgres on Vercel.",
   "main": "src/server.js",
   "scripts": {
     "dev": "node --watch src/server.js",
@@ -14,18 +14,23 @@
     "node": ">=20"
   },
   "dependencies": {
+    "@vercel/blob": "^2.9.0",
     "bcryptjs": "^3.0.2",
-    "better-sqlite3": "^12.2.0",
     "dotenv": "^16.4.7",
     "ejs": "^3.1.10",
     "express": "^4.21.2",
+    "express-async-errors": "^3.1.1",
     "express-rate-limit": "^7.5.0",
     "express-session": "^1.18.1",
     "helmet": "^8.0.0",
     "marked": "^15.0.4",
     "morgan": "^1.10.0",
     "multer": "^2.0.1",
+    "pg": "^8.23.1",
     "sanitize-html": "^2.14.0",
     "zod": "^3.24.1"
+  },
+  "optionalDependencies": {
+    "better-sqlite3": "^12.2.0"
   }
 }

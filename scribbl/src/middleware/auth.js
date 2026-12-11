@@ -16,8 +16,8 @@ function requireAuthApi(req, res, next) {
 
 /** Only the owner may touch a post. Used by the write page. */
 function requireOwner(getPost) {
-  return (req, res, next) => {
-    const post = getPost(req);
+  return async (req, res, next) => {
+    const post = await getPost(req);
     if (!post) {
       return res.status(404).render('error', { status: 404, message: 'That note does not exist.' });
     }
