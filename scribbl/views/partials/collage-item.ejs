@@ -1,0 +1,18 @@
+<%# One scrapbook piece. Keep in step with renderItem() in public/assets/scrapbook.js %>
+<% var it = item; %>
+<% if (it.kind === 'photo') { %>
+  <figure class="ci ci-photo frame-<%= it.style %>" style="<%= itemStyle(it) %>" data-id="<%= it.id %>">
+    <span class="ci-img"><img src="<%= it.src %>" alt="<%= it.caption || '' %>" loading="lazy" draggable="false"></span>
+    <% if (it.style === 'polaroid') { %><figcaption><%= it.caption || '' %></figcaption><% } %>
+  </figure>
+<% } else if (it.kind === 'label') { %>
+  <div class="ci ci-label label-<%= it.style %>" style="<%= itemStyle(it) %>" data-id="<%= it.id %>">
+    <% if (it.style === 'ransom') { %><% Array.from(it.text || '').forEach(function (ch) { %><span><%= ch %></span><% }); %><% } else { %><span><%= it.text || '' %></span><% } %>
+  </div>
+<% } else if (it.kind === 'note') { %>
+  <div class="ci ci-note note-<%= it.style %>" style="<%= itemStyle(it) %>" data-id="<%= it.id %>"><p><%= it.text || '' %></p></div>
+<% } else if (it.kind === 'sticker') { %>
+  <div class="ci ci-sticker" style="<%= itemStyle(it) %>" data-id="<%= it.id %>"><img src="/assets/stickers/<%= it.style %>.svg" alt="" draggable="false"></div>
+<% } else { %>
+  <div class="ci ci-<%= it.kind %> <%= it.kind %>-<%= it.style %>" style="<%= itemStyle(it) %>" data-id="<%= it.id %>"></div>
+<% } %>

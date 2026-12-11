@@ -67,10 +67,12 @@ Never reuse these accounts or this password outside local development.
 
 | Name | Default | Notes |
 | --- | --- | --- |
-| `PORT` | `3000` | Port on 127.0.0.1 |
+| `PORT` | `3000` | Port to listen on |
+| `HOST` | `127.0.0.1` | Listen address. Set `0.0.0.0` when hosted |
 | `SESSION_SECRET` | dev fallback | Required in production |
 | `NODE_ENV` | `development` | `production` turns on secure cookies and long asset caching |
 | `DB_PATH` | `./data/scribbl.db` | SQLite file location |
+| `UPLOADS_DIR` | `./public/uploads` | Where covers and scrapbook photos are saved |
 
 ## Routes
 
@@ -105,6 +107,7 @@ Never reuse these accounts or this password outside local development.
 | POST | `/api/posts/:id/unpublish` | Back to drafts (owner only) |
 | DELETE | `/api/posts/:id` | Delete a note (owner only) |
 | POST | `/api/posts/:id/cover` | Upload a cover (multipart, 2MB) |
+| POST | `/api/posts/:id/images` | Upload a scrapbook photo (multipart `image`, 2MB) |
 | GET | `/api/posts/:id/comments` | Threaded comments |
 | POST | `/api/posts/:id/comments` | Add a comment or reply (auth) |
 | DELETE | `/api/comments/:id` | Soft-delete your comment (auth) |
@@ -138,6 +141,23 @@ public/uploads/     Cover images (gitignored)
 tests/              node:test suites
 schema.sql          Tables and indexes
 ```
+
+## Page styles
+
+A note is either a **Plain page** or a **Scrapbook**. Pick one next to the category in the editor.
+
+- **Scrapbook** shows the page as paper (lined, grid, dotted, kraft or blank) with a layer of pieces on top: polaroid, plain or torn-edge photos, washi tape, push pins, cut-out letters, sticky notes and stickers.
+- Drag a piece to move it, pull its corner to resize, and drag the dot above it to turn it. Arrow keys nudge, `[` and `]` turn, Delete removes. Photos can be dropped straight onto the page.
+- Photos are shrunk in the browser (longest side 1600px, JPEG) before upload, which also drops camera metadata.
+- Positions are saved as % of the page width in `posts.collage` (JSON), so the page keeps its shape at any size. Below 620px wide the pieces fall into a loose collage above the text.
+- Every piece is checked on save (`src/lib/validate.js`): known kinds and styles only, and photo paths must point at `/uploads/`.
+
+## Deploying on Railway
+
+1. Push this repo to GitHub. In Railway, **New project → Deploy from GitHub repo**, and set the root directory to `scribbl`.
+2. Add a **Volume** to the service and mount it at `/data`. SQLite and uploads live there, so they survive deploys.
+3. Set the variables: `NODE_ENV=production`, `HOST=0.0.0.0`, `SESSION_SECRET=<long random string>`, `DB_PATH=/data/scribbl.db`, `UPLOADS_DIR=/data/uploads`. Railway sets `PORT` itself.
+4. Deploy, then **Settings → Networking → Generate domain**. Optionally run `npm run seed` once from the Railway shell for demo data (dev accounts only).
 
 ## Notes
 

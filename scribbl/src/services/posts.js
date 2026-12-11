@@ -8,14 +8,18 @@ const { slugify, uniqueSlug } = require('../lib/slug');
 
 const POST_FIELDS = `
   p.id, p.user_id, p.slug, p.title, p.dek, p.category, p.body_md, p.cover_path,
+  p.layout, p.paper, p.collage,
   p.status, p.featured, p.published_at, p.created_at, p.updated_at,
   u.name AS author_name, u.username AS author_username, u.bio AS author_bio`;
 
 /** Add the derived fields the views need. */
 function decorate(row) {
   if (!row) return null;
+  let collage = [];
+  try { collage = JSON.parse(row.collage || '[]'); } catch (e) { collage = []; }
   return {
     ...row,
+    collage: Array.isArray(collage) ? collage : [],
     read_minutes: readingTime(row.body_md),
     is_published: row.status === 'published',
     author_initial: String(row.author_name || '?').trim().slice(0, 1).toUpperCase(),
@@ -115,7 +119,7 @@ function createDraft(userId, values = {}) {
   return getById(info.lastInsertRowid);
 }
 
-const EDITABLE = ['title', 'dek', 'category', 'body_md', 'cover_path'];
+const EDITABLE = ['title', 'dek', 'category', 'body_md', 'cover_path', 'layout', 'paper', 'collage'];
 
 /** Owner-only edit. The slug is fixed once created. */
 function update(id, userId, patch) {
@@ -135,9 +139,11 @@ function update(id, userId, patch) {
 
   db.prepare(`
     UPDATE posts SET slug = ?, title = ?, dek = ?, category = ?, body_md = ?, cover_path = ?,
-      updated_at = datetime('now')
+      layout = ?, paper = ?, collage = ?, updated_at = datetime('now')
     WHERE id = ? AND user_id = ?`)
-    .run(slug, next.title, next.dek, next.category, next.body_md, next.cover_path || null, post.id, Number(userId));
+    .run(slug, next.title, next.dek, next.category, next.body_md, next.cover_path || null,
+      next.layout || 'plain', next.paper || 'lined', JSON.stringify(next.collage || []),
+      post.id, Number(userId));
   return getById(post.id);
 }
 

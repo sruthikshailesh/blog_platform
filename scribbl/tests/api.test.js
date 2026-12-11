@@ -300,3 +300,52 @@ test('profile edits, password change, and account deletion', async () => {
   });
   assert.equal(login.status, 401);
 });
+
+test('a scrapbook page saves its pieces, rejects bad ones, and renders them', async () => {
+  const who = client();
+  await signup(who, 'scrapper');
+  const id = (await request(who, 'POST', '/api/posts', {})).json.post.id;
+
+  // A tiny valid PNG for the photo upload.
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==', 'base64');
+  const form = new FormData();
+  form.append('image', new Blob([png], { type: 'image/png' }), 'p.png');
+  const uploaded = await request(who, 'POST', `/api/posts/${id}/images`, form);
+  assert.equal(uploaded.status, 201);
+  assert.match(uploaded.json.path, /^\/uploads\/[a-f0-9]{24}\.png$/);
+
+  const collage = [
+    { id: 'p1', kind: 'photo', style: 'polaroid', x: 10, y: 20, w: 30, a: 1, r: -4, z: 1, src: uploaded.json.path, caption: 'flea <market>' },
+    { id: 'l1', kind: 'label', style: 'ransom', x: 60, y: 5, w: 22, r: 3, z: 2, text: 'cutie' },
+    { id: 't1', kind: 'tape', style: 'mint', x: 2, y: 2, w: 15, r: -30, z: 3 },
+  ];
+  const saved = await request(who, 'PATCH', `/api/posts/${id}`, {
+    title: 'Scrap test', layout: 'scrapbook', paper: 'grid', collage,
+    body_md: 'A paragraph long enough to publish this scrapbook page. '.repeat(6),
+  });
+  assert.equal(saved.status, 200, JSON.stringify(saved.json));
+  assert.equal(saved.json.post.layout, 'scrapbook');
+  assert.equal(saved.json.post.collage.length, 3);
+
+  // Outside images, unknown kinds and stray keys are refused.
+  const badSrc = await request(who, 'PATCH', `/api/posts/${id}`, {
+    collage: [{ ...collage[0], src: 'https://evil.example/x.jpg' }],
+  });
+  assert.equal(badSrc.status, 400);
+  const badKind = await request(who, 'PATCH', `/api/posts/${id}`, {
+    collage: [{ ...collage[1], kind: 'script' }],
+  });
+  assert.equal(badKind.status, 400);
+  const extraKey = await request(who, 'PATCH', `/api/posts/${id}`, {
+    collage: [{ ...collage[2], onclick: 'x' }],
+  });
+  assert.equal(extraKey.status, 400);
+
+  await request(who, 'POST', `/api/posts/${id}/publish`, {});
+  const page = await request(client(), 'GET', '/p/scrap-test');
+  assert.equal(page.status, 200);
+  assert.match(page.text, /class="scrap-page paper-grid"/);
+  assert.match(page.text, /ci ci-photo frame-polaroid/);
+  assert.match(page.text, /flea &lt;market&gt;/);
+  assert.match(page.text, /<span>c<\/span><span>u<\/span>/);
+});
