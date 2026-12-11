@@ -331,7 +331,8 @@ input:focus, select:focus, textarea:focus {
   .prose > p:first-of-type::first-letter { font-size: 54px; }
   .editor-toggle { display: inline-flex; }
   .editor-split[data-mode="write"] .preview-pane { display: none; }
-  .editor-split[data-mode="preview"] .editor-pane { display: none; }
+  /* The preview pane is also an .editor-pane, so name the writing pane only. */
+  .editor-split[data-mode="preview"] .editor-pane:not(.preview-pane) { display: none; }
   .editor-shell { width: 92vw; }
 }
 @media (max-width: 560px) {

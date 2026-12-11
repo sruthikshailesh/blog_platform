@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="30 18 452 186" role="img" aria-label="scribbl"><title>scribbl</title>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<g transform="translate(34 6) skewX(-9)" stroke="#FFFDF8" stroke-width="13">
+<path d="M86 103 C78 92 48 91 43 107 C38 123 86 121 86 142 C86 163 49 167 37 150"/>
+<path d="M156 107 C146 91 110 95 109 127 C108 160 143 167 159 149"/>
+<path d="M181 97 L181 161"/>
+<path d="M181 128 C185 106 202 95 221 102"/>
+<path d="M243 99 L243 161"/>
+<path d="M243 71 L243.5 72" stroke-width="16"/>
+<path d="M271 30 L271 161"/>
+<path d="M271 129 C273 100 321 92 323 128 C325 164 277 170 271 150"/>
+<path d="M349 30 L349 161"/>
+<path d="M349 129 C351 100 399 92 401 128 C403 164 355 170 349 150"/>
+<path d="M432 30 C430 90 426 140 440 158 C446 167 456 164 462 156"/>
+</g>
+<path d="M44 192 C150 178 300 186 470 172" stroke="#E2A487" stroke-width="9"/>
+</g></svg>

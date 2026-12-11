@@ -163,6 +163,11 @@
     studioNode.hidden = layout !== 'scrapbook';
     previewBody.hidden = layout === 'scrapbook';
     if (layout === 'scrapbook' && fromUser && studio && studio.count() === 0) studio.starter();
+    // On phones the studio lives in the preview view, so go there.
+    if (layout === 'scrapbook' && fromUser && toggle && split.dataset.mode === 'write'
+      && window.matchMedia('(max-width: 768px)').matches) {
+      toggle.click();
+    }
     if (layout !== 'scrapbook') setExpanded(false);
     renderPreview();
   }

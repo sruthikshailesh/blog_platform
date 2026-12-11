@@ -256,8 +256,12 @@
 .editor-split.arranging > .editor-pane:first-child { display: none; }
 
 .studio { display: grid; gap: 12px; }
-.studio-bar {
+.studio-top {
+  /* Toolbar and piece editor stay in reach while you scroll the page. */
   position: sticky; top: 70px; z-index: 5;
+  display: grid; gap: 8px;
+}
+.studio-bar {
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
   padding: 8px; border: 1px solid var(--line); border-radius: 14px;
   background: rgba(255, 253, 248, 0.92); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
@@ -334,5 +338,5 @@
 
 @media (max-width: 900px) {
   .editor-split[data-layout="scrapbook"] { grid-template-columns: 1fr; }
-  .studio-bar { top: 62px; }
+  .studio-top { top: 62px; }
 }

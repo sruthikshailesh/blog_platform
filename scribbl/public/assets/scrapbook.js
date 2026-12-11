@@ -20,7 +20,7 @@
     note: ['lemon', 'blush', 'sky', 'lined'],
     sticker: ['star', 'heart', 'flower', 'button', 'sparkle', 'dice', 'vinyl', 'bow'],
   };
-  var DEFAULT_WIDTH = { photo: 30, tape: 16, pin: 4.5, label: 22, note: 20, sticker: 9 };
+  var DEFAULT_WIDTH = { photo: 30, tape: 16, pin: 4.5, label: 28, note: 20, sticker: 9 };
   var MAX_ITEMS = 40;
 
   var items = [];
