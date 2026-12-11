@@ -129,3 +129,22 @@ later needs a new EJS template and one route choice — no database change.
 - Sessions use the default in-memory store. For a real deploy, change to a
   SQLite or Redis session store, and set `SESSION_SECRET`.
 - Uploaded files stay on disk. Back up `public/uploads` with `data/blog.db`.
+
+## Your desk — manual checklist
+
+- [ ] Signed-out visitors see no trace of the desk (no trigger, no panel).
+- [ ] "Your desk" button appears next to "Your notes" for signed-in readers.
+- [ ] Clicking the button opens the glass panel and sets `aria-expanded="true"`.
+- [ ] Pressing Escape closes the panel and returns focus to the trigger.
+- [ ] Pressing "d" outside an input opens the panel; typing "d" in an input does not.
+- [ ] A downward swipe from the top 40px of the screen opens the panel on touch.
+- [ ] Scroll position is locked while open and restored on close.
+- [ ] Dragging the handle up past 30% of the panel closes it.
+- [ ] Reduced motion uses a 0.2s opacity fade.
+- [ ] Continue reading shows the last opened published post with a progress bar and a Resume link.
+- [ ] Continue writing shows the most recent draft, word count and relative save time; empty state says "Nothing in progress. Start a new note."
+- [ ] This week shows words and "across N days" with no charts or streaks.
+- [ ] From the notes you follow shows up to 3 posts, or "Follow a writer to see their notes here" linking to /read.
+- [ ] Footer row links Drafts → /drafts and Settings → /settings.
+- [ ] Below 768px the nav shows only the desk icon button labelled "Open your desk".
+- [ ] No horizontal overflow at 390px width.

@@ -64,8 +64,7 @@ p { margin: 0; }
   display: grid; place-items: center;
 }
 .loader.lift, .loader.crush { pointer-events: none; }
-.loader.lift { animation: bgOut 0.5s ease 0.5s forwards; }
-.loader.crush { animation: bgOut 0.45s ease 0.55s forwards; }
+.loader.is-fading { animation: bgOut 0.6s ease forwards; }
 
 .loader-inner { display: grid; justify-items: center; gap: 22px; }
 .paper {
@@ -79,35 +78,33 @@ p { margin: 0; }
   animation: paperIn 0.6s var(--ease) both;
   transform-origin: 50% 100%;
 }
-.loader.lift .paper { animation: lift 1s var(--ease) forwards; }
-.loader.crush .paper { animation: crush 0.8s cubic-bezier(0.5, 0, 0.8, 0.4) forwards; }
+.loader.lift .paper { animation: lift 0.8s var(--ease) forwards; }
+.loader.crush .paper { animation: crush 0.9s cubic-bezier(0.5, 0, 0.8, 0.4) forwards; }
 
 .scribbl-track {
   position: relative; display: inline-block;
+  width: min(720px, 88vw);
+}
+.scribbl-svg {
+  width: 100%; height: auto; display: block;
+  overflow: visible;
+}
+.scribbl-guide {
   font-family: var(--hand); font-weight: 700;
-  font-size: clamp(64px, 13vw, 132px);
-  line-height: 1.1; color: var(--ink);
+  font-size: 120px; fill: var(--ink); opacity: 0.12;
 }
-.scribbl-word {
-  display: inline-block;
-  clip-path: inset(-30% 100% -30% -5%);
-  animation: wipe 2s linear 0.5s forwards;
+.ink {
+  fill: none; stroke: var(--clay); stroke-width: 3.5;
+  stroke-linecap: round; stroke-linejoin: round;
 }
-.pen {
-  position: absolute; top: -8%; left: 0;
-  width: 6px; height: 116%;
-  background: linear-gradient(var(--clay), var(--clay-d));
-  border-radius: 3px;
-  transform: rotate(-14deg);
-  box-shadow: 0 2px 6px rgba(154, 97, 72, 0.35);
-  animation: penMove 2s linear 0.5s forwards;
-  pointer-events: none;
-}
-.pen::after {
-  content: ""; position: absolute; left: 0; bottom: -10px;
+.pen-tip {
+  position: absolute; left: 0; top: 0;
   width: 0; height: 0;
   border-left: 3px solid transparent; border-right: 3px solid transparent;
-  border-top: 10px solid var(--clay-d);
+  border-top: 12px solid var(--clay-d);
+  opacity: 0; pointer-events: none;
+  transform: translate(-50%, -100%);
+  filter: drop-shadow(0 1px 2px rgba(154, 97, 72, 0.35));
 }
 .loader-meta { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .loader-label { font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
@@ -115,20 +112,17 @@ p { margin: 0; }
 .loader-bar i { display: block; height: 100%; width: 0; background: var(--clay); }
 
 @keyframes paperIn { from { opacity: 0; transform: translateY(16px) rotate(-1deg); } to { opacity: 1; transform: none; } }
-@keyframes wipe { to { clip-path: inset(-30% -10% -30% -5%); } }
-@keyframes penMove {
-  0% { left: 0; opacity: 1; }
-  94% { left: 100%; opacity: 1; }
-  100% { left: 100%; opacity: 0; }
-}
 @keyframes lift {
   0% { transform: none; opacity: 1; }
-  100% { transform: translateY(-120vh) rotate(-9deg) scale(0.96); opacity: 0; }
+  100% { transform: translateY(-120vh) rotate(-6deg) scale(0.96); opacity: 0; }
 }
 @keyframes crush {
-  0% { transform: none; border-radius: 6px; }
-  45% { transform: scale(0.72) rotate(5deg); border-radius: 30%; }
-  100% { transform: scale(0.04) rotate(25deg) translateY(45vh); opacity: 0; border-radius: 50%; }
+  0%   { transform: none; border-radius: 6px; opacity: 1; }
+  20%  { transform: scale(0.9) rotate(2deg) skewX(1deg); border-radius: 6px; }
+  30%  { transform: scale(0.9) rotate(-2deg) skewX(-2deg); border-radius: 6px; }
+  40%  { transform: scale(0.9) rotate(1deg) skewX(1deg); border-radius: 38% 62% 45% 55%; }
+  50%  { transform: scale(0.85) rotate(-1deg) skewX(-1deg); border-radius: 38% 62% 45% 55%; }
+  100% { transform: scale(0.05) rotate(20deg) translateY(30vh); opacity: 0; border-radius: 38% 62% 45% 55%; }
 }
 @keyframes bgOut { to { opacity: 0; visibility: hidden; } }
 
@@ -519,12 +513,13 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 40px; margin-top: 96
    ============================================================ */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  *, *::before, *::after { animation: none !important; transition: none !important; }
-  .loader { display: none !important; }
+  *:not(.loader):not(.loader *) { animation: none !important; transition: none !important; }
+  .loader { transition: opacity 0.4s ease; }
+  .loader.is-fading { opacity: 0; }
+  .ink { stroke-dashoffset: 0 !important; }
+  .pen-tip { display: none; }
   .reveal { opacity: 1; transform: none; }
   .rule { transform: none; }
-  .scribbl-word { clip-path: none; }
-  .pen { display: none; }
   .chip, .pen-mark { opacity: 1; }
 }
 </style>
@@ -537,9 +532,18 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 40px; margin-top: 96
 <div class="loader" id="loader" aria-hidden="true">
   <div class="loader-inner">
     <div class="paper" id="paper">
-      <div class="scribbl-track">
-        <span class="scribbl-word">scribbl</span>
-        <span class="pen"></span>
+      <div class="scribbl-track" id="scribblTrack">
+        <svg class="scribbl-svg" viewBox="0 0 720 180" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+          <text x="360" y="132" text-anchor="middle" class="scribbl-guide">scribbl</text>
+          <path class="ink" data-letter="s" d="M 92 128 C 70 100 78 72 104 78 C 132 84 126 124 96 134 C 72 142 62 120 86 112" />
+          <path class="ink" data-letter="c" d="M 186 92 C 160 70 146 104 162 132 C 178 156 210 148 218 124" />
+          <path class="ink" data-letter="r" d="M 236 140 L 236 92 C 236 74 262 74 268 92" />
+          <path class="ink" data-letter="i" d="M 300 70 L 300 66 M 300 86 L 300 140" />
+          <path class="ink" data-letter="b" d="M 332 52 L 332 140 C 332 118 372 108 376 128 C 380 150 350 158 336 140" />
+          <path class="ink" data-letter="b" d="M 400 52 L 400 140 C 400 118 440 108 444 128 C 448 150 418 158 404 140" />
+          <path class="ink" data-letter="l" d="M 484 52 C 478 88 486 124 492 142" />
+        </svg>
+        <span class="pen-tip" id="penTip" aria-hidden="true"></span>
       </div>
     </div>
     <div class="loader-meta">
@@ -847,17 +851,25 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 40px; margin-top: 96
   var drawer = document.getElementById('drawer');
 
   // Timings for the loader, in ms. Edit these to retune the sequence.
-  var TIMING = {
-    wipeStart: 500,   // when the pen starts writing
-    wipeLength: 2000, // how long the wipe takes
-    play: 600,        // after the paper starts to leave
-    remove: 1100      // when the loader is taken out of the page
-  };
+  var PAPER_IN = 600;        // paper fades and rises in
+  var WRITE_START = 600;     // handwriting begins
+  var WRITE_LENGTH = 3200;   // 7 letters x ~0.45s
+  var LETTER_LENGTH = 450;   // each letter draws over ~0.45s
+  var HOLD = 400;            // short hold so the word can be read
+  var EXIT_START = 4200;     // exit effect begins (after write + hold)
+  var LIFT_DURATION = 800;   // lift exit
+  var CRUSH_DURATION = 900;  // crush exit
+  var FADE_START = 5000;     // background fades
+  var FADE_DURATION = 600;   // background fade
+  var REMOVE_AT = 5600;     // loader removed and entrance plays
+  var FALLBACK = 6000;      // safety net
 
-  var word = document.querySelector('.scribbl-word');
-  var pen = document.querySelector('.pen');
-
+  var track = document.getElementById('scribblTrack');
+  var svg = track ? track.querySelector('.scribbl-svg') : null;
+  var paths = svg ? Array.prototype.slice.call(svg.querySelectorAll('.ink')) : [];
+  var penTip = document.getElementById('penTip');
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+
   var timers = [];
   var runToken = 0;       // stops a previous progress loop when the loader replays
   var fallbackTimer = null;
@@ -900,6 +912,8 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 40px; margin-top: 96
     document.body.classList.remove('ready');
 
     loader.className = 'loader';
+    paper.classList.remove('lift', 'crush');
+    loader.classList.remove('is-fading');
     loader.style.display = '';
     fill.style.width = '0%';
     label.textContent = 'writing your page 0%';
@@ -913,25 +927,116 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 40px; margin-top: 96
       }
     } catch (e) { /* older browsers */ }
 
+    // Reset the SVG strokes to their hidden state before each run.
+    paths.forEach(function (path) {
+      var length = 0;
+      try { length = path.getTotalLength(); } catch (e) { length = 0; }
+      if (!length) length = 1;
+      path.style.transition = 'none';
+      path.style.strokeDasharray = length;
+      path.style.strokeDashoffset = length;
+      path.__length = length;
+    });
+    if (penTip) { penTip.style.opacity = '0'; }
+
     restartAnimation(paper);
-    restartAnimation(word);
-    restartAnimation(pen);
 
     void loader.offsetWidth;   // reflow so the styles above take effect
     void document.body.offsetWidth; // reflow so the hero entrance can replay
   }
 
+  // Cubic-bezier(0.37, 0, 0.63, 1) easing for each stroke.
+  function ease(t) {
+    // Approximate the requested cubic-bezier with a simple smoothstep-ish curve.
+    // Good enough for a hand-drawn feel; exact CSS easing is applied via transition
+    // only if we used CSS, but here we drive the values directly.
+    var c1 = 0.37, c2 = 0.63;
+    // Newton-ish solve for cubic-bezier(c1,0,c2,1).
+    var x = t;
+    for (var i = 0; i < 8; i++) {
+      var f = 3 * c1 * x * (1 - x) * (1 - x) + 3 * c2 * x * x * (1 - x) + x * x * x - t;
+      var df = 3 * c1 * (1 - 3 * x + 2 * x * x) + 6 * c2 * (x - x * x) + 3 * x * x;
+      if (Math.abs(df) < 1e-6) break;
+      x -= f / df;
+    }
+    x = Math.max(0, Math.min(1, x));
+    return 3 * 0 * x * (1 - x) * (1 - x) + 3 * 1 * x * x * (1 - x) + 1 * x * x * x;
+    // y control points are (0,0)->(0.37,0)->(0.63,1)->(1,1): y = 3*0*x*(1-x)^2 + 3*1*x^2*(1-x)+1*x^3
+  }
+
+  function pointOnSvg(pt) {
+    // Convert an SVG point to coordinates relative to the track element.
+    if (!svg || !track) return { x: 0, y: 0 };
+    var ctm = pt.matrixTransform ? null : null;
+    var rect = svg.getBoundingClientRect();
+    var trackRect = track.getBoundingClientRect();
+    // pt is already in SVG user units; scale to rendered size.
+    var sx = rect.width / (svg.viewBox.baseVal.width || 720);
+    var sy = rect.height / (svg.viewBox.baseVal.height || 180);
+    return {
+      x: (pt.x * sx) + (rect.left - trackRect.left),
+      y: (pt.y * sy) + (rect.top - trackRect.top)
+    };
+  }
+
   function runProgress() {
     var token = runToken;
     var start = window.performance.now();
+    var end = start + WRITE_START + WRITE_LENGTH;
+
     function step(now) {
       if (token !== runToken) return;
-      var elapsed = now - start - TIMING.wipeStart;
-      var p = Math.max(0, Math.min(1, elapsed / TIMING.wipeLength));
+
+      // Percentage counts 0 to 100 in sync with the writing phase.
+      var writeElapsed = now - (start + WRITE_START);
+      var p = Math.max(0, Math.min(1, writeElapsed / WRITE_LENGTH));
       var pct = Math.round(p * 100);
       fill.style.width = pct + '%';
       label.textContent = 'writing your page ' + pct + '%';
-      if (p < 1) requestAnimationFrame(step);
+
+      // Draw each letter over LETTER_LENGTH, staggered.
+      var activeIndex = -1;
+      paths.forEach(function (path, index) {
+        var letterStart = WRITE_START + index * LETTER_LENGTH;
+        var letterElapsed = now - (start + letterStart);
+        var lp = Math.max(0, Math.min(1, letterElapsed / LETTER_LENGTH));
+        var eased = ease(lp);
+        var length = path.__length || path.getTotalLength();
+        path.style.strokeDashoffset = length * (1 - eased);
+
+        if (lp > 0 && lp < 1) activeIndex = index;
+      });
+
+      // Move the pen tip along the active stroke.
+      if (penTip) {
+        if (activeIndex >= 0) {
+          var activePath = paths[activeIndex];
+          var letterStart2 = WRITE_START + activeIndex * LETTER_LENGTH;
+          var letterElapsed2 = now - (start + letterStart2);
+          var lp2 = Math.max(0, Math.min(1, letterElapsed2 / LETTER_LENGTH));
+          var eased2 = ease(lp2);
+          var length2 = activePath.__length || activePath.getTotalLength();
+          var pt = activePath.getPointAtLength(length2 * eased2);
+          var pos = pointOnSvg(pt);
+          penTip.style.left = pos.x + 'px';
+          penTip.style.top = pos.y + 'px';
+          // Tilt the tip slightly with the stroke direction.
+          penTip.style.opacity = '1';
+        } else {
+          penTip.style.opacity = '0';
+        }
+      }
+
+      if (now < end) {
+        requestAnimationFrame(step);
+      } else {
+        // Finished writing: hide the pen.
+        if (penTip) penTip.style.opacity = '0';
+        paths.forEach(function (path) {
+          var length = path.__length || path.getTotalLength();
+          path.style.strokeDashoffset = 0;
+        });
+      }
     }
     requestAnimationFrame(step);
   }
@@ -944,38 +1049,69 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 40px; margin-top: 96
     onScroll();
   }
 
+  function exitMode() {
+    var forced = null;
+    try {
+      var params = new URLSearchParams(window.location.search);
+      forced = params.get('exit');
+    } catch (e) { forced = null; }
+    if (forced === 'lift' || forced === 'crush') return forced;
+    return Math.random() < 0.5 ? 'lift' : 'crush';
+  }
+
   function runLoader() {
     resetStage();
 
     if (reduced.matches) {
-      loader.style.display = 'none';
-      document.body.classList.remove('loading');
-      playEntrance();
+      // Skip handwriting and exit effects: show the finished word, then fade out.
+      paths.forEach(function (path) {
+        var length = path.__length || path.getTotalLength();
+        path.style.strokeDashoffset = 0;
+      });
+      if (penTip) penTip.style.opacity = '0';
+      later(function () {
+        loader.classList.add('is-fading');
+      }, 400);
+      later(function () {
+        playEntrance();
+        finishLoader();
+      }, 800);
+      // Safety net.
+      fallbackTimer = window.setTimeout(function () {
+        fallbackTimer = null;
+        if (document.body.classList.contains('loading')) {
+          playEntrance();
+          finishLoader();
+        }
+      }, FALLBACK);
       return;
     }
 
     runProgress();
 
-    // Safety net: if an animation or script fails, 4 seconds is enough.
+    // Safety net: 6 seconds.
     fallbackTimer = window.setTimeout(function () {
       fallbackTimer = null;
       if (document.body.classList.contains('loading')) {
         playEntrance();
         finishLoader();
       }
-    }, 4000);
+    }, FALLBACK);
 
-    // After the word is written, the paper lifts or crushes away.
+    // After the word is written and the hold has passed, the paper exits.
     later(function () {
-      var mode = Math.random() < 0.5 ? 'lift' : 'crush';
+      var mode = exitMode();
       loader.classList.add(mode);
       paper.classList.add(mode);
-    }, TIMING.wipeStart + TIMING.wipeLength);
+    }, EXIT_START);
 
     // The page fades in while the paper leaves.
-    later(playEntrance, TIMING.wipeStart + TIMING.wipeLength + TIMING.play);
+    later(function () {
+      loader.classList.add('is-fading');
+      playEntrance();
+    }, FADE_START);
 
-    later(finishLoader, TIMING.wipeStart + TIMING.wipeLength + TIMING.remove);
+    later(finishLoader, REMOVE_AT);
   }
 
   /* ---- Nav shadow on scroll -------------------------------- */

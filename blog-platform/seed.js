@@ -181,5 +181,17 @@ insertComment.run(postIds[4], userIds[0], 'The bus queue taught me more than any
 // One share, so the number is visible on the article page.
 db.prepare('INSERT INTO shares (post_id) VALUES (?)').run(postIds[0]);
 
+// A few writers that the first user follows, so the desk has notes.
+const insertFollow = db.prepare('INSERT OR IGNORE INTO follows (follower_id, followed_id) VALUES (?, ?)');
+[1, 2, 5].forEach((i) => insertFollow.run(userIds[0], userIds[i]));
+
+// A note the first user started reading, so "Continue reading" has something to show.
+db.prepare('INSERT OR IGNORE INTO reading_progress (user_id, post_id, progress, updated_at) VALUES (?, ?, ?, ?)')
+  .run(userIds[0], postIds[1], 0.42, '2026-03-01 09:00:00');
+
+// A small draft, so "This week" has words to count.
+db.prepare('INSERT INTO posts (author_id, title, slug, excerpt, body, category, read_minutes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+  .run(userIds[0], 'Draft note', 'draft-note', 'A draft in progress.', 'Words I have written this week already.', 'Essays', 1, '2026-03-01 10:00:00', '2026-03-01 10:00:00');
+
 console.log('Seeded ' + users.length + ' writers and ' + posts.length + ' posts.');
 console.log('Log in as mira@example.com with password123');
