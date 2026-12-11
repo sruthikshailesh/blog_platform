@@ -162,8 +162,8 @@ p { margin: 0; }
   height: 68px; transition: height 0.4s var(--ease);
 }
 .site-nav.scrolled .nav-inner { height: 58px; }
-.logo { font-family: var(--serif); font-size: 24px; color: var(--ink); letter-spacing: -0.01em; }
-.logo span { color: var(--clay); font-style: italic; }
+.logo { display: inline-flex; align-items: center; }
+.logo img { display: block; height: 36px; width: auto; }
 .nav-links { display: flex; align-items: center; gap: 28px; }
 .nav-link {
   position: relative; font-size: 15px; color: var(--muted);

@@ -85,6 +85,8 @@ function createApp() {
     req.user = req.session.userId ? await users.byId(req.session.userId) : null;
     res.locals.currentUser = req.user;
     res.locals.currentPath = req.path;
+    // Absolute links for link previews (og:image must be a full URL).
+    res.locals.siteUrl = `${req.protocol}://${req.get('host')}`;
     res.locals.categories = CATEGORIES;
     res.locals.initials = initials;
     res.locals.formatDate = formatDate;
