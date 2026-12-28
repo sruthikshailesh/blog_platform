@@ -6,10 +6,10 @@ No likes, no follower counts, no ads, no algorithmic feed. The feed is chronolog
 
 ## Stack
 
-- Node.js 20+ and Express 4
-- better-sqlite3 (one file, `data/scribbl.db`)
+- Node.js 22 and Express 4
+- SQLite through better-sqlite3 locally (one file, `data/scribbl.db`), or Postgres when `DATABASE_URL` is set
 - EJS templates, vanilla JS (no frontend framework)
-- bcrypt password hashes (cost 12), express-session with a SQLite session store
+- bcrypt password hashes (cost 12), express-session with sessions stored in the database
 - zod for input checks, helmet with a CSP, express-rate-limit on auth
 - marked + sanitize-html for Markdown
 - node:test for tests
