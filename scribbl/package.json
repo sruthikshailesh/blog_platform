@@ -2,6 +2,7 @@
   "name": "scribbl",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
   "description": "scribbl: a quiet home for long-form writing. Express, server-rendered EJS, SQLite locally and Postgres on Vercel.",
   "main": "src/server.js",
   "scripts": {
